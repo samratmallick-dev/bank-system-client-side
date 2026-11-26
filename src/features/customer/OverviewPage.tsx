@@ -1,0 +1,269 @@
+import { Link } from "react-router-dom";
+import { ArrowLeftRight, Banknote, Plus } from "lucide-react";
+import { useApiData } from "@/hooks/useApiData";
+import { accountsApi } from "@/services/accounts.api";
+import { transactionsApi } from "@/services/transactions.api";
+import { kycApi } from "@/services/kyc.api";
+import { AsyncRegion } from "@/components/ui/StateViews";
+import {
+  AccountStatus,
+  KycStatus,
+  TransactionStatus,
+} from "@/components/ui/StatusBadge";
+import { useAuth } from "@/contexts/AuthContext";
+import { formatDateTime, titleCaseEnum } from "@/lib/format";
+import { formatMoney, formatSignedMoney } from "@/lib/money";
+import { isSubmittedKyc } from "@/types/kyc";
+
+export function OverviewPage() {
+  const { user } = useAuth();
+  const accounts = useApiData(
+    () => accountsApi.list().then((data) => data.accounts),
+    [],
+  );
+  const recent = useApiData(
+    () => transactionsApi.list({ limit: 8 }).then((data) => data.transactions),
+    [],
+  );
+  const kyc = useApiData(() => kycApi.status().then((data) => data.kyc), []);
+
+  const list = accounts.data ?? [];
+  const totalMinor = list.reduce(
+    (sum, account) => sum + account.balance.availableBalanceMinor,
+    0,
+  );
+  const activeCount = list.filter(
+    (account) => account.status === "ACTIVE",
+  ).length;
+  const primary = list.find((account) => account.isPrimary) ?? list[0];
+  const kycState =
+    kyc.data && isSubmittedKyc(kyc.data) ? kyc.data.status : "NOT_SUBMITTED";
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">
+            Good to see you, {user?.name?.split(" ")[0]}.
+          </h1>
+          <p className="page-sub">
+            Your position across all accounts, with the latest ledger entries
+            below.
+          </p>
+        </div>
+        <div className="page-actions">
+          <Link to="/app/transfer" className="btn btn-secondary">
+            <ArrowLeftRight size={16} aria-hidden="true" />
+            Transfer money
+          </Link>
+          <Link to="/app/accounts/new" className="btn btn-primary">
+            <Plus size={16} aria-hidden="true" />
+            Open account
+          </Link>
+        </div>
+      </div>
+
+      <div className="stat-row">
+        <div className="stat">
+          <div className="stat-value">{formatMoney(totalMinor)}</div>
+          <div className="stat-label">
+            Available across {list.length} account{list.length === 1 ? "" : "s"}
+          </div>
+        </div>
+        <div className="stat">
+          <div className="stat-value">{activeCount}</div>
+          <div className="stat-label">Active accounts</div>
+        </div>
+        <div className="stat">
+          <div className="stat-value sm">
+            {primary ? primary.accountNumber : "—"}
+          </div>
+          <div className="stat-label">
+            {primary
+              ? `Primary, ${titleCaseEnum(primary.accountType)}`
+              : "No primary account yet"}
+          </div>
+        </div>
+        <div className="stat">
+          <div className="stat-value sm">
+            {kyc.loading ? "…" : kycState.replaceAll("_", " ")}
+          </div>
+          <div className="stat-label">KYC status</div>
+        </div>
+      </div>
+
+      <div className="split">
+        <section className="section" style={{ marginTop: 0 }}>
+          <div className="section-head">
+            <h2 className="section-title">Recent ledger</h2>
+            <Link className="section-note" to="/app/transactions">
+              All transactions
+            </Link>
+          </div>
+          <AsyncRegion
+            loading={recent.loading}
+            error={recent.error}
+            isEmpty={!recent.data?.length}
+            onRetry={recent.reload}
+            empty={
+              <div className="empty">
+                <p className="empty-title">No transactions yet</p>
+                <p>
+                  Deposits, transfers and withdrawals will appear here with
+                  their ledger entries.
+                </p>
+              </div>
+            }
+          >
+            <div className="table-wrap">
+              <table className="data-table">
+                <caption>Latest activity across your accounts</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Transaction</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" className="num">
+                      Amount
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recent.data?.map((transaction) => (
+                    <tr key={transaction.id} data-clickable="true">
+                      <td>
+                        <Link
+                          className="row-title"
+                          to={`/app/transactions/${transaction.id}`}
+                        >
+                          {titleCaseEnum(transaction.type)}
+                        </Link>
+                        <span className="row-sub">
+                          {transaction.description || "No description"}
+                        </span>
+                      </td>
+                      <td>{formatDateTime(transaction.createdAt)}</td>
+                      <td>
+                        <TransactionStatus status={transaction.status} />
+                      </td>
+                      <td className="num">
+                        {formatSignedMoney(transaction.amountMinor)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </AsyncRegion>
+        </section>
+
+        <section className="section" style={{ marginTop: 0 }}>
+          <div className="section-head">
+            <h2 className="section-title">Your accounts</h2>
+            <Link className="section-note" to="/app/accounts">
+              Manage
+            </Link>
+          </div>
+          <AsyncRegion
+            loading={accounts.loading}
+            error={accounts.error}
+            isEmpty={!list.length}
+            onRetry={accounts.reload}
+            empty={
+              <div className="empty">
+                <p className="empty-title">No accounts opened</p>
+                <p>
+                  Open an account to start banking. Verification follows account
+                  creation.
+                </p>
+                <Link
+                  to="/app/accounts/new"
+                  className="btn btn-secondary btn-sm"
+                >
+                  Open account
+                </Link>
+              </div>
+            }
+          >
+            <ul className="link-list">
+              {list.map((account) => (
+                <li key={account.id}>
+                  <Link to={`/app/accounts/${account.id}`}>
+                    <span>
+                      <strong>{titleCaseEnum(account.accountType)}</strong>
+                      <span className="row-sub">
+                        {account.accountNumber}, {account.bank.branchName}
+                      </span>
+                    </span>
+                    <span className="num">
+                      {formatMoney(account.balance.availableBalanceMinor)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </AsyncRegion>
+
+          <div className="panel" style={{ marginTop: "24px" }}>
+            <div className="row-between">
+              <strong>KYC verification</strong>
+              {kyc.data ? <KycStatus status={kyc.data.status} /> : null}
+            </div>
+            <p className="small muted" style={{ marginTop: "8px" }}>
+              {kycState === "VERIFIED"
+                ? "Your identity is verified. Active accounts can move money."
+                : "Submit your PAN and address details to activate your accounts."}
+            </p>
+            <Link
+              to="/app/kyc"
+              className="btn btn-secondary btn-sm"
+              style={{ marginTop: "12px" }}
+            >
+              <Banknote size={16} aria-hidden="true" />
+              View KYC
+            </Link>
+          </div>
+        </section>
+      </div>
+
+      {list.length ? <section className="section">
+        <div className="section-head">
+          <h2 className="section-title">Account status</h2>
+        </div>
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Account</th>
+                <th scope="col">Branch</th>
+                <th scope="col">Status</th>
+                <th scope="col" className="num">
+                  Available
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((account) => (
+                <tr key={account.id}>
+                  <td>
+                    {titleCaseEnum(account.accountType)}{" "}
+                    <span className="row-sub">{account.accountNumber}</span>
+                  </td>
+                  <td>
+                    {account.bank.bankName}, {account.bank.branchName}
+                  </td>
+                  <td>
+                    <AccountStatus status={account.status} />
+                  </td>
+                  <td className="num">
+                    {formatMoney(account.balance.availableBalanceMinor)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section> : null}
+    </>
+  );
+}

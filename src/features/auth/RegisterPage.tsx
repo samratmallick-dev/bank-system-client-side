@@ -1,0 +1,136 @@
+import { useRef, useState } from "react";
+import { FormProvider, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Link, useNavigate } from "react-router-dom";
+import { Field } from "@/components/ui/Field";
+import { useAuth } from "@/contexts/AuthContext";
+import { useFeedback } from "@/contexts/FeedbackContext";
+import { fieldErrorsToForm, toClientError } from "@/lib/errors";
+import { registerSchema, type RegisterValues } from "@/schemas/auth";
+
+export function RegisterPage() {
+  const { register: registerUser } = useAuth();
+  const { success, failure } = useFeedback();
+  const navigate = useNavigate();
+  const [globalError, setGlobalError] = useState<string | null>(null);
+  const submitting = useRef(false);
+
+  const form = useForm<RegisterValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
+    mode: "onBlur",
+  });
+
+  async function onSubmit(values: RegisterValues) {
+    if (submitting.current) return;
+    submitting.current = true;
+    setGlobalError(null);
+    try {
+      const result = await registerUser({
+        name: values.name,
+        email: values.email,
+        password: values.password,
+      });
+      if (result.requiresLogin) {
+        success("Account created. Sign in to continue.");
+        navigate("/login", { replace: true });
+      } else {
+        success("Welcome to BankSystem.");
+        navigate("/", { replace: true });
+      }
+    } catch (cause) {
+      const error = toClientError(cause);
+      fieldErrorsToForm<keyof RegisterValues>(error.fieldErrors).forEach(
+        ({ name, message }) => form.setError(name, { message }),
+      );
+      setGlobalError(error.message);
+      failure(error.message);
+    } finally {
+      submitting.current = false;
+    }
+  }
+
+  return (
+    <div className="auth-shell">
+      <section className="auth-brand">
+        <Link to="/" className="wordmark">
+          Bank<span>System</span>
+        </Link>
+        <p className="auth-statement">
+          Start with an account, then add your accounts.
+        </p>
+        <p className="auth-brand-note">
+          Registration creates your sign-in. Bank accounts are opened
+          afterwards, and each one needs KYC verification before it becomes
+          active.
+        </p>
+      </section>
+      <section className="auth-panel">
+        <div className="auth-panel-inner">
+          <h1>Open an account</h1>
+          <p className="lead">Three details to create your sign-in.</p>
+          {globalError ? (
+            <div className="form-error" role="alert">
+              {globalError}
+            </div>
+          ) : null}
+          <FormProvider {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+              <div className="form-grid">
+                <Field<RegisterValues>
+                  name="name"
+                  label="Full name"
+                  className="span-2"
+                  autoComplete="name"
+                  required
+                  placeholder="As on your identity document"
+                />
+                <Field<RegisterValues>
+                  name="email"
+                  label="Email"
+                  type="email"
+                  className="span-2"
+                  autoComplete="email"
+                  required
+                  placeholder="you@example.com"
+                />
+                <Field<RegisterValues>
+                  name="password"
+                  label="Password"
+                  type="password"
+                  className="span-2"
+                  autoComplete="new-password"
+                  required
+                  help="At least 8 characters."
+                />
+                <Field<RegisterValues>
+                  name="confirmPassword"
+                  label="Confirm password"
+                  type="password"
+                  className="span-2"
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+              <div className="form-actions">
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={form.formState.isSubmitting}
+                >
+                  {form.formState.isSubmitting ? (
+                    <span className="spinner" aria-hidden="true" />
+                  ) : null}
+                  Create sign-in
+                </button>
+              </div>
+            </form>
+          </FormProvider>
+          <p className="auth-alt">
+            Already registered? <Link to="/login">Sign in</Link>
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}
