@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { useApiData } from "@/hooks/useApiData";
+import { useFinancialUpdate } from "@/hooks/useFinancialUpdate";
 import { accountsApi } from "@/services/accounts.api";
 import { AsyncRegion } from "@/components/ui/StateViews";
 import { AccountStatus } from "@/components/ui/StatusBadge";
@@ -13,6 +14,7 @@ export function AccountsPage() {
     () => accountsApi.list().then((data) => data.accounts),
     [],
   );
+  useFinancialUpdate(accounts.reload);
   const list = accounts.data ?? [];
 
   return (
@@ -50,7 +52,7 @@ export function AccountsPage() {
         }
       >
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table" data-cards="true">
             <caption>
               {list.length} account{list.length === 1 ? "" : "s"} on your
               profile
@@ -69,7 +71,7 @@ export function AccountsPage() {
             <tbody>
               {list.map((account) => (
                 <tr key={account.id} data-clickable="true">
-                  <td>
+                  <td data-label="Account">
                     <Link
                       className="row-title"
                       to={`/app/accounts/${account.id}`}
@@ -81,15 +83,15 @@ export function AccountsPage() {
                       <span className="row-sub">Primary account</span>
                     ) : null}
                   </td>
-                  <td>
+                  <td data-label="Branch and IFSC">
                     {account.bank.bankName}, {account.bank.branchName}
                     <span className="row-sub">{account.bank.ifscCode}</span>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <AccountStatus status={account.status} />
                   </td>
-                  <td>{formatDate(account.openedAt)}</td>
-                  <td className="num">
+                  <td data-label="Opened">{formatDate(account.openedAt)}</td>
+                  <td className="num" data-label="Available balance">
                     {formatMoney(account.balance.availableBalanceMinor)}
                   </td>
                 </tr>

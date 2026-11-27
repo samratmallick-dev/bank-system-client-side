@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
+import { CheckCircle2, CircleAlert } from "lucide-react";
 import { Field } from "@/components/ui/Field";
 import { useApiData } from "@/hooks/useApiData";
 import { accountsApi } from "@/services/accounts.api";
@@ -9,8 +10,7 @@ import { transactionsApi } from "@/services/transactions.api";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { fieldErrorsToForm, toClientError } from "@/lib/errors";
 import { newIdempotencyKey, titleCaseEnum } from "@/lib/format";
-import { formatMoney } from "@/lib/money";
-import { rupeesToPaise } from "@/lib/money";
+import { formatMoney, rupeesToPaise } from "@/lib/money";
 import { transferSchema, type TransferValues } from "@/schemas/transaction";
 import type { MoneyMovementResult } from "@/types/transaction";
 import type { AccountView } from "@/types/account";
@@ -52,6 +52,15 @@ export function TransferPage() {
   const source = list.find(
     (account) => account.id === form.watch("fromAccountId"),
   );
+
+  const amountValue = form.watch("amount") ?? "";
+  const amountMinor = rupeesToPaise(amountValue) ?? 0;
+  const amountProblem =
+    amountValue && !/^\d+(\.\d{1,2})?$/.test(amountValue.trim())
+      ? "Enter a valid amount with up to 2 decimals."
+      : source && amountMinor > source.balance.availableBalanceMinor
+        ? "Amount cannot exceed the available balance."
+        : undefined;
 
   async function confirm(values: TransferValues) {
     if (submitting.current) return;
@@ -102,7 +111,8 @@ export function TransferPage() {
     setStage("form");
   }
 
-  const amountMinor = rupeesToPaise(form.watch("amount") ?? "0") ?? 0;
+  const stepIndex = stage === "form" ? 0 : stage === "review" ? 1 : 2;
+  const steps = ["Enter details", "Review", "Result"];
 
   return (
     <>
@@ -116,18 +126,16 @@ export function TransferPage() {
       </div>
 
       <div className="steps" aria-label="Transfer progress">
-        <span className="step" data-current={stage === "form"}>
-          1. Enter details
-        </span>
-        <span className="step" data-current={stage === "review"}>
-          2. Review
-        </span>
-        <span
-          className="step"
-          data-current={stage === "processing" || stage === "result"}
-        >
-          3. Result
-        </span>
+        {steps.map((label, index) => (
+          <span
+            key={label}
+            className="step"
+            data-complete={index < stepIndex ? "true" : undefined}
+            aria-current={index === stepIndex ? "step" : undefined}
+          >
+            {index + 1}. {label}
+          </span>
+        ))}
       </div>
 
       {globalError ? (
@@ -138,13 +146,21 @@ export function TransferPage() {
 
       {stage === "result" && result ? (
         <section className="panel">
-          <p className="small muted">
+          <p className="result-mark">
+            <CheckCircle2 size={18} aria-hidden="true" />
             Transfer {result.idempotent ? "already processed" : "completed"}
           </p>
           <p className="review-amount">
             {formatMoney(result.transaction.amountMinor)}
           </p>
           <dl className="definition-grid">
+            <div>
+              <dt>Reference</dt>
+              <dd className="mono-id">
+                {result.transaction.reference ||
+                  result.transaction.idempotencyKey}
+              </dd>
+            </div>
             <div>
               <dt>Transaction</dt>
               <dd>{result.transaction.id}</dd>
@@ -157,13 +173,6 @@ export function TransferPage() {
               <dt>Description</dt>
               <dd>{result.transaction.description || "—"}</dd>
             </div>
-            <div>
-              <dt>Reference</dt>
-              <dd>
-                {result.transaction.reference ||
-                  result.transaction.idempotencyKey}
-              </dd>
-            </div>
           </dl>
           <div className="form-actions">
             <Link
@@ -174,7 +183,7 @@ export function TransferPage() {
             </Link>
             <button
               type="button"
-              className="btn btn-quiet"
+              className="btn btn-secondary"
               onClick={startAgain}
             >
               Make another transfer
@@ -186,7 +195,13 @@ export function TransferPage() {
       {stage === "review" ? (
         <section>
           <h2 className="section-title">Review this transfer</h2>
-          <div className="review-sheet">
+          {globalError ? (
+            <p className="result-mark" data-tone="error">
+              <CircleAlert size={18} aria-hidden="true" />
+              Transfer could not be completed
+            </p>
+          ) : null}
+          <dl className="review-sheet">
             <div className="review-row">
               <dt>From</dt>
               <dd>
@@ -207,7 +222,7 @@ export function TransferPage() {
               <dt>Amount</dt>
               <dd className="review-amount">{formatMoney(amountMinor)}</dd>
             </div>
-          </div>
+          </dl>
           <div className="notice">
             Transfers are final once submitted. Confirm the account number
             before continuing.
@@ -223,7 +238,7 @@ export function TransferPage() {
             </button>
             <button
               type="button"
-              className="btn btn-quiet"
+              className="btn btn-secondary"
               onClick={() => setStage("form")}
             >
               Edit details
@@ -235,7 +250,10 @@ export function TransferPage() {
       {stage === "form" ? (
         <FormProvider {...form}>
           <form
-            onSubmit={form.handleSubmit(() => setStage("review"))}
+            onSubmit={form.handleSubmit(() => {
+              if (amountProblem || !source) return;
+              setStage("review");
+            })}
             noValidate
           >
             <section>
@@ -243,7 +261,7 @@ export function TransferPage() {
                 <h2 className="section-title">Transfer details</h2>
               </div>
               <div className="form-grid">
-                <div className="field">
+                <div className="field span-2">
                   <label htmlFor="fromAccountId">
                     Source account <span className="req">*</span>
                   </label>
@@ -267,8 +285,9 @@ export function TransferPage() {
                         disabled={account.status !== "ACTIVE"}
                       >
                         {titleCaseEnum(account.accountType)},{" "}
-                        {account.accountNumber} (
-                        {account.status.replaceAll("_", " ")})
+                        {account.accountNumber} —{" "}
+                        {formatMoney(account.balance.availableBalanceMinor)}{" "}
+                        available
                       </option>
                     ))}
                   </select>
@@ -290,11 +309,15 @@ export function TransferPage() {
                   inputMode="decimal"
                   required
                   placeholder="0.00"
+                  error={amountProblem}
+                  help="Enter up to 2 decimals; cannot exceed the available balance."
                 />
                 <Field<TransferValues>
                   name="currency"
                   label="Currency"
                   required
+                  readOnly
+                  help="Only INR is supported."
                 />
                 <Field<TransferValues>
                   name="description"
@@ -304,11 +327,11 @@ export function TransferPage() {
                 />
               </div>
             </section>
-            <div className="form-actions">
+            <div className="form-actions sticky-bar">
               <button type="submit" className="btn btn-primary">
                 Review transfer
               </button>
-              <Link to="/app" className="btn btn-quiet">
+              <Link to="/app" className="btn btn-secondary">
                 Cancel
               </Link>
             </div>
@@ -319,7 +342,7 @@ export function TransferPage() {
       {stage === "processing" ? (
         <div className="panel" role="status" aria-busy="true">
           <span className="spinner" aria-hidden="true" />
-          <p style={{ marginTop: "12px" }}>Processing transfer…</p>
+          <p className="small muted">Processing transfer…</p>
         </div>
       ) : null}
     </>

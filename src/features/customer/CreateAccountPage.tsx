@@ -1,5 +1,10 @@
-import { useRef, useState } from "react";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { useRef, useState, type FormEvent } from "react";
+import {
+  FormProvider,
+  useForm,
+  useWatch,
+  type FieldErrors,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate } from "react-router-dom";
 import { CheckboxField, Field } from "@/components/ui/Field";
@@ -23,10 +28,48 @@ const typeOptions = ACCOUNT_TYPES.map((value) => ({
     .replace(/^./, (c) => c.toUpperCase()),
 }));
 
+interface ValidationIssue {
+  path: string;
+  message: string;
+}
+
+/** Flatten React Hook Form's nested error tree into focusable field paths. */
+function flattenErrors(
+  errors: FieldErrors<CreateAccountValues>,
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+
+  function walk(value: unknown, prefix: string) {
+    if (!value || typeof value !== "object") return;
+    const record = value as Record<string, unknown>;
+    if (typeof record.message === "string") {
+      if (prefix) issues.push({ path: prefix, message: record.message });
+      return;
+    }
+    for (const [key, child] of Object.entries(record)) {
+      walk(child, prefix ? `${prefix}.${key}` : key);
+    }
+  }
+
+  walk(errors, "");
+  return issues;
+}
+
+function focusField(path: string): boolean {
+  const element = document.getElementById(path);
+  if (!element || (element as HTMLInputElement).disabled) return false;
+  element.scrollIntoView({ block: "center" });
+  element.focus();
+  return true;
+}
+
 export function CreateAccountPage() {
   const navigate = useNavigate();
   const { success, failure } = useFeedback();
   const [globalError, setGlobalError] = useState<string | null>(null);
+  const [validationErrors, setValidationErrors] = useState<ValidationIssue[]>(
+    [],
+  );
   const [bankId, setBankId] = useState("");
   const idempotencyKey = useRef(newIdempotencyKey("account"));
   const submitting = useRef(false);
@@ -84,6 +127,7 @@ export function CreateAccountPage() {
     if (submitting.current) return;
     submitting.current = true;
     setGlobalError(null);
+    setValidationErrors([]);
     try {
       const holder = values.accountHolder;
       const product: CreateAccountInput["product"] = {};
@@ -160,6 +204,22 @@ export function CreateAccountPage() {
     }
   }
 
+  function onInvalid(errors: FieldErrors<CreateAccountValues>) {
+    const issues = flattenErrors(errors);
+    setValidationErrors(issues);
+    // A dependent field may be disabled (e.g. Branch before a bank is chosen);
+    // focus the first invalid field the user can actually act on.
+    const focusable = issues.find((issue) => {
+      const element = document.getElementById(issue.path);
+      return element && !(element as HTMLInputElement).disabled;
+    });
+    if (focusable) focusField(focusable.path);
+  }
+
+  function submitForm(event: FormEvent<HTMLFormElement>) {
+    void form.handleSubmit(onSubmit, onInvalid)(event);
+  }
+
   return (
     <>
       <div className="page-head">
@@ -179,8 +239,26 @@ export function CreateAccountPage() {
       ) : null}
 
       <FormProvider {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-          <section className="section" style={{ marginTop: 0 }}>
+        <form onSubmit={submitForm} noValidate>
+          {validationErrors.length ? (
+            <div className="form-error" role="alert">
+              <p>Please correct the following before opening the account:</p>
+              <ul>
+                {validationErrors.map((issue) => (
+                  <li key={issue.path}>
+                    <button
+                      type="button"
+                      className="btn btn-quiet btn-sm"
+                      onClick={() => focusField(issue.path)}
+                    >
+                      {issue.message}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <section className="section">
             <div className="section-head">
               <h2 className="section-title">Product and branch</h2>
             </div>
@@ -194,9 +272,12 @@ export function CreateAccountPage() {
                 required
               />
               <div className="field">
-                <label htmlFor="bank-select">Bank</label>
+                <label htmlFor="bank-select">
+                  Bank<span className="req" aria-hidden="true"> *</span>
+                </label>
                 <select
                   id="bank-select"
+                  aria-required
                   value={bankId}
                   onChange={(event) => {
                     setBankId(event.target.value);
@@ -222,8 +303,8 @@ export function CreateAccountPage() {
                     value: branch.id,
                     label: `${branch.name}, ${branch.address.city} (${branch.ifscCode})`,
                   }))}
+                  placeholder={!bankId ? "Select a bank first" : "Select a branch"}
                   required
-                  help={!bankId ? "Choose a bank first." : undefined}
                   disabled={!bankId}
                 />
               </div>
@@ -264,8 +345,10 @@ export function CreateAccountPage() {
               />
               <Field<CreateAccountValues>
                 name="accountHolder.panNumber"
-                label="PAN (optional now)"
-                help="Required at KYC submission. Format: ABCDE1234F."
+                label="PAN (optional - required at KYC)"
+                placeholder="ABCDE1234F"
+                uppercase
+                help="Format: ABCDE1234F."
               />
               <Field<CreateAccountValues>
                 name="accountHolder.address.addressLine1"
@@ -353,6 +436,9 @@ export function CreateAccountPage() {
             <div className="section-head">
               <h2 className="section-title">Nominee (optional)</h2>
             </div>
+            <p className="small muted">
+              If you add a nominee, name and relationship are required.
+            </p>
             <div className="form-grid">
               <Field<CreateAccountValues>
                 name="nominee.fullName"
@@ -373,7 +459,7 @@ export function CreateAccountPage() {
                 type="tel"
               />
             </div>
-            <div style={{ marginTop: "16px" }}>
+            <div className="form-actions">
               <CheckboxField<CreateAccountValues>
                 name="isPrimary"
                 label="Make this my primary account"
@@ -381,7 +467,7 @@ export function CreateAccountPage() {
             </div>
           </section>
 
-          <div className="form-actions">
+          <div className="form-actions sticky-bar">
             <button
               type="submit"
               className="btn btn-primary"
@@ -392,7 +478,7 @@ export function CreateAccountPage() {
               ) : null}
               Open account
             </button>
-            <Link to="/app/accounts" className="btn btn-quiet">
+            <Link to="/app/accounts" className="btn btn-secondary">
               Cancel
             </Link>
           </div>

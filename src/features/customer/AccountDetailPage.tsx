@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeftRight, Settings2 } from "lucide-react";
 import { useApiData } from "@/hooks/useApiData";
+import { useFinancialUpdate } from "@/hooks/useFinancialUpdate";
 import { accountsApi } from "@/services/accounts.api";
 import { AsyncRegion } from "@/components/ui/StateViews";
 import { AccountStatus } from "@/components/ui/StatusBadge";
@@ -20,6 +21,7 @@ export function AccountDetailPage() {
     () => accountsApi.closurePreview(id).then((data) => data.preview),
     [id],
   );
+  useFinancialUpdate(account.reload, balance.reload, ledger.reload, preview.reload);
 
   if (account.error)
     return <ErrorState error={account.error} onRetry={account.reload} />;

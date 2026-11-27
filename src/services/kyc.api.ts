@@ -34,14 +34,17 @@ export const kycApi = {
   uploadDocument(input: {
     applicationId: string;
     documentType: KycDocumentType;
-    mimeType: string;
-    fileName: string;
-    contentBase64: string;
+    file: File;
   }) {
+    const form = new FormData();
+    form.append("applicationId", input.applicationId);
+    form.append("documentType", input.documentType);
+    form.append("document", input.file, input.file.name);
+
     return requestData(
       api.post<ApiEnvelope<{ document: KycDocumentView }>>(
         "/kyc/documents",
-        input,
+        form,
       ),
     );
   },
@@ -59,6 +62,15 @@ export const kycApi = {
     return requestData(
       api.get<ApiEnvelope<{ applications: KycApplicationView[] }>>(
         "/admin/kyc/pending",
+      ),
+    );
+  },
+
+  /** Short-lived signed link used by admins to inspect a submitted document. */
+  documentUrl(kycId: string, documentId: string) {
+    return requestData(
+      api.get<ApiEnvelope<{ url: string; expiresInSeconds: number }>>(
+        `/admin/kyc/${encodeURIComponent(kycId)}/documents/${encodeURIComponent(documentId)}/url`,
       ),
     );
   },

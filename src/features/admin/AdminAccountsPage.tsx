@@ -6,17 +6,18 @@ import { Field } from "@/components/ui/Field";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AccountStatus } from "@/components/ui/StatusBadge";
 import { useApiData } from "@/hooks/useApiData";
+import { useFinancialUpdate, useKycUpdate } from "@/hooks/useFinancialUpdate";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { adminApi } from "@/services/admin.api";
 import { accountsApi } from "@/services/accounts.api";
-import { objectId } from "@/schemas/common";
+import { accountIdentifier } from "@/schemas/common";
 import { toClientError } from "@/lib/errors";
 import { newIdempotencyKey, titleCaseEnum } from "@/lib/format";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import type { AdminAccountView } from "@/types/admin";
 
-const lookupSchema = z.object({ accountId: objectId });
+const lookupSchema = z.object({ accountId: accountIdentifier });
 type LookupValues = z.infer<typeof lookupSchema>;
 
 export function AdminAccountsPage() {
@@ -42,6 +43,9 @@ export function AdminAccountsPage() {
         : Promise.resolve(null),
     [targetId],
   );
+
+  useFinancialUpdate(account.reload, preview.reload);
+  useKycUpdate(account.reload, preview.reload);
 
   async function runAction() {
     if (!targetId || !action) return;
@@ -70,8 +74,8 @@ export function AdminAccountsPage() {
         <div>
           <h1 className="page-title">Account inspection</h1>
           <p className="page-sub">
-            Look up any account by id, inspect its configuration and run
-            administrative actions.
+            Look up any account by id or account number, inspect its configuration
+            and run administrative actions.
           </p>
         </div>
       </div>
@@ -87,9 +91,9 @@ export function AdminAccountsPage() {
             <div className="form-grid">
               <Field<LookupValues>
                 name="accountId"
-                label="Account id"
+                label="Account id or number"
                 required
-                help="24-character id from a transaction, audit entry or support request."
+                help="24-character id, or the full account number shown to the customer."
               />
             </div>
             <div className="form-actions">

@@ -49,8 +49,12 @@ export function NotificationsPage() {
           <p className="page-sub">
             {unreadCount > 0
               ? `${unreadCount} unread messages`
-              : "You are up to date"}
-            . Live updates are {connected ? "on" : "off"}.
+              : "No new messages."}
+          </p>
+          <p className="small muted">
+            Live updates: {connected
+              ? "On — new notifications arrive automatically."
+              : "Off — use Refresh to check for new messages."}
           </p>
         </div>
         <div className="page-actions">
@@ -59,21 +63,23 @@ export function NotificationsPage() {
             className="btn btn-secondary"
             onClick={() => void reload()}
             disabled={loading}
+            aria-disabled={loading}
           >
             Refresh
           </button>
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-secondary"
             onClick={onMarkAll}
-            disabled={!unreadCount}
+            disabled={!unreadCount || loading}
+            aria-disabled={!unreadCount || loading}
           >
             Mark all as read
           </button>
         </div>
       </div>
 
-      <section className="section" style={{ marginTop: 0 }}>
+      <section className="section">
         {loading ? (
           <div aria-busy="true">
             <span className="skeleton" style={{ width: "100%" }} />
@@ -92,7 +98,7 @@ export function NotificationsPage() {
           </div>
         ) : !notifications.length ? (
           <div className="empty">
-            <p className="empty-title">No notifications yet</p>
+            <p className="empty-title">No new notifications.</p>
             <p>
               Account activity, KYC decisions and balance updates will arrive
               here.
@@ -102,7 +108,7 @@ export function NotificationsPage() {
           <ul className="link-list">
             {notifications.map((item) => (
               <li key={item.id}>
-                <div style={{ padding: "12px 0", display: "grid", gap: "4px" }}>
+                <div className="stack" style={{ paddingBlock: "var(--space-sm)" }}>
                   <div className="row-between">
                     <strong>{item.title}</strong>
                     {item.readAt ? (
@@ -111,9 +117,7 @@ export function NotificationsPage() {
                       <StatusBadge tone="info">Unread</StatusBadge>
                     )}
                   </div>
-                  <p className="small muted" style={{ margin: 0 }}>
-                    {item.body}
-                  </p>
+                  <p className="small muted">{item.body}</p>
                   <div className="row-between">
                     <span className="small muted">
                       {titleCaseEnum(item.type)} at{" "}

@@ -23,8 +23,9 @@
   --color-paper-3: oklch(87% 0.017 86);
   --color-ink: oklch(17% 0.012 60);
   --color-ink-2: oklch(27% 0.012 58);
-  --color-muted: oklch(46% 0.014 60);
-  --color-rule: oklch(68% 0.016 75);
+  --color-muted: oklch(40% 0.014 60);
+  --color-placeholder: oklch(44% 0.012 60);
+  --color-rule: oklch(62% 0.016 75);
   --color-rule-2: oklch(34% 0.012 60);
   --color-accent: oklch(44% 0.13 32);
   --color-accent-ink: oklch(95% 0.012 90);
@@ -46,6 +47,7 @@
   --space-sm: 12px;
   --space-md: 16px;
   --space-lg: 24px;
+  --space-band: 28px;
   --space-xl: 40px;
   --space-2xl: 64px;
   --space-3xl: 96px;
@@ -55,6 +57,11 @@
   --dur-long: 420ms;
   --container: 1440px;
   --gutter: 64px;
+  --shell-rail: 248px;
+  --shell-gutter: 40px;
+  --header-h: 64px;
+  --stat-line: 34px;
+  --tap-target: 44px;
   --gap-columns: 32px;
   --section-gap-s: 120px;
   --section-gap: 144px;

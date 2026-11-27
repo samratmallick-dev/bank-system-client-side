@@ -41,18 +41,18 @@ export const nomineeSchema = z
     );
     if (!filled) return;
 
-    if (!values.fullName || values.fullName.trim().length < 3) {
+    if (!values.fullName || values.fullName.trim().length < 2) {
       ctx.addIssue({
         code: "custom",
         path: ["fullName"],
-        message: "Enter the nominee's name.",
+        message: "Nominee name must be at least 2 characters.",
       });
     }
     if (!values.relationship || values.relationship.trim().length < 2) {
       ctx.addIssue({
         code: "custom",
         path: ["relationship"],
-        message: "Enter the relationship.",
+        message: "Relationship is required when a nominee is added.",
       });
     }
     const dob = values.dateOfBirth ? new Date(values.dateOfBirth) : null;

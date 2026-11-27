@@ -1,5 +1,8 @@
-import { useRef, useState } from "react";
-import { Controller, FormProvider, useForm } from "react-hook-form";
+import { useEffect, useRef, useState } from "react";
+import { KYC_UPDATE_EVENT, useKycUpdate } from "@/hooks/useFinancialUpdate";
+import { FormProvider, useForm } from "react-hook-form";
+import { LockKeyhole, Upload } from "lucide-react";
+import { Link } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Field } from "@/components/ui/Field";
 import { KycStatus } from "@/components/ui/StatusBadge";
@@ -23,7 +26,7 @@ import {
 } from "@/types/kyc";
 
 const ACCEPTED_MIME = new Set(["application/pdf", "image/jpeg", "image/png"]);
-const MAX_BYTES = 1024 * 1024;
+const MAX_BYTES = 5 * 1024 * 1024;
 
 export function KycPage() {
   const { success, failure } = useFeedback();
@@ -31,6 +34,7 @@ export function KycPage() {
   const [uploaded, setUploaded] = useState<KycDocumentView[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
   const submitting = useRef(false);
   const uploading = useRef(false);
 
@@ -42,8 +46,20 @@ export function KycPage() {
     () => kycApi.status().then((data) => data.kyc),
     [],
   );
+  // A local status from this session's submit must not mask a live update.
+  useEffect(() => {
+    const clearLocalStatus = () => {
+      setStatus(null);
+      void statusData.reload();
+    };
+    window.addEventListener(KYC_UPDATE_EVENT, clearLocalStatus);
+    return () => window.removeEventListener(KYC_UPDATE_EVENT, clearLocalStatus);
+  }, [statusData.reload]);
+  useKycUpdate(statusData.reload, accounts.reload);
+
   const current = status ?? statusData.data;
   const application = current && isSubmittedKyc(current) ? current : null;
+  const noAccounts = !accounts.loading && !accounts.data?.length;
 
   const form = useForm<SubmitKycValues>({
     resolver: zodResolver(submitKycSchema),
@@ -68,12 +84,20 @@ export function KycPage() {
     defaultValues: {
       applicationId: "",
       documentType: "PAN_CARD",
-      mimeType: "application/pdf",
-      fileName: "",
-      contentBase64: "",
     },
     mode: "onBlur",
   });
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // The application can come from the status API on reload, not just from a
+  // submit in this session. Keep the upload form's applicationId in sync.
+  useEffect(() => {
+    if (application?.id) {
+      uploadForm.setValue("applicationId", application.id, {
+        shouldValidate: true,
+      });
+    }
+  }, [application?.id]);
 
   async function onSubmit(values: SubmitKycValues) {
     if (submitting.current) return;
@@ -116,14 +140,12 @@ export function KycPage() {
       const data = await kycApi.uploadDocument({
         applicationId: values.applicationId,
         documentType: values.documentType,
-        mimeType: values.mimeType ?? "application/octet-stream",
-        fileName: values.fileName,
-        contentBase64: values.contentBase64,
+        file: values.documentFile,
       });
       setUploaded((current) => [data.document, ...current]);
       success("Document uploaded.");
-      uploadForm.setValue("contentBase64", "");
-      uploadForm.setValue("fileName", "");
+      uploadForm.resetField("documentFile");
+      if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (cause) {
       const error = toClientError(cause);
       setUploadError(error.message);
@@ -133,7 +155,7 @@ export function KycPage() {
     }
   }
 
-  function pickFile(file: File | undefined, onChange: (value: string) => void) {
+  function pickFile(file: File | undefined) {
     if (!file) return;
     setUploadError(null);
     if (!ACCEPTED_MIME.has(file.type)) {
@@ -141,21 +163,13 @@ export function KycPage() {
       return;
     }
     if (file.size < 1 || file.size > MAX_BYTES) {
-      setUploadError(
-        "Choose a file under 1 MB. The API accepts JSON with base64 content.",
-      );
+      setUploadError("Choose a PDF, JPEG or PNG file under 5 MB.");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result ?? "");
-      const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
-      onChange(base64);
-      uploadForm.setValue("fileName", file.name);
-      uploadForm.setValue("mimeType", file.type as DocumentUploadValues["mimeType"]);
-    };
-    reader.onerror = () => setUploadError("The file could not be read.");
-    reader.readAsDataURL(file);
+    uploadForm.setValue("documentFile", file, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
   }
 
   return (
@@ -194,7 +208,7 @@ export function KycPage() {
       </div>
 
       <div className="split">
-        <section className="section" style={{ marginTop: 0 }}>
+        <section className="section">
           <div className="section-head">
             <h2 className="section-title">Identity details</h2>
           </div>
@@ -209,43 +223,61 @@ export function KycPage() {
               submit again.
             </div>
           ) : null}
-          <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-              <div className="form-grid">
-                <div className="field span-2">
-                  <label htmlFor="kyc-account">
-                    Account <span className="req">*</span>
-                  </label>
-                  <select
-                    id="kyc-account"
-                    value={form.watch("accountId")}
-                    onChange={(event) =>
-                      form.setValue("accountId", event.target.value, {
-                        shouldValidate: true,
-                      })
-                    }
-                    aria-invalid={
-                      form.formState.errors.accountId ? true : undefined
-                    }
-                  >
-                    <option value="">Select an account</option>
-                    {accounts.data?.map((account) => (
-                      <option key={account.id} value={account.id}>
-                        {titleCaseEnum(account.accountType)},{" "}
-                        {account.accountNumber}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="field-help">
-                    {form.formState.errors.accountId?.message ??
-                      "KYC applies to one account."}
-                  </span>
-                </div>
+          {noAccounts ? (
+            <div className="notice">
+              <strong>Open an account to start KYC</strong>
+              <p className="small">
+                KYC details apply to an account, so create one first.
+              </p>
+              <div className="form-actions">
+                <Link to="/app/accounts/new" className="btn btn-secondary btn-sm">
+                  Open an account
+                </Link>
+              </div>
+            </div>
+          ) : null}
+          <fieldset disabled={noAccounts} style={{ border: 0, padding: 0, margin: 0 }}>
+            <FormProvider {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+                <div className="form-grid">
+                {noAccounts ? null : (
+                  <div className="field span-2">
+                    <label htmlFor="kyc-account">
+                      Account <span className="req">*</span>
+                    </label>
+                    <select
+                      id="kyc-account"
+                      value={form.watch("accountId")}
+                      onChange={(event) =>
+                        form.setValue("accountId", event.target.value, {
+                          shouldValidate: true,
+                        })
+                      }
+                      aria-invalid={
+                        form.formState.errors.accountId ? true : undefined
+                      }
+                    >
+                      <option value="">Select an account</option>
+                      {accounts.data?.map((account) => (
+                        <option key={account.id} value={account.id}>
+                          {titleCaseEnum(account.accountType)},{" "}
+                          {account.accountNumber}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="field-help">
+                      {form.formState.errors.accountId?.message ??
+                        "KYC applies to one account."}
+                    </span>
+                  </div>
+                )}
                 <Field<SubmitKycValues>
                   name="panNumber"
                   label="PAN"
                   required
                   placeholder="ABCDE1234F"
+                  uppercase
+                  help="Format: 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F)."
                 />
                 <Field<SubmitKycValues>
                   name="dateOfBirth"
@@ -301,34 +333,73 @@ export function KycPage() {
                 </button>
               </div>
             </form>
-          </FormProvider>
+            </FormProvider>
+          </fieldset>
         </section>
 
         <div>
-          <section className="section" style={{ marginTop: 0 }}>
+          <section className="section">
             <div className="section-head">
               <h2 className="section-title">Documents</h2>
             </div>
             <div className="notice">
               Accepted: PAN card, Aadhaar, passport, voter ID or address proof
               as PDF, JPEG or PNG. Send one file per upload. Files must be under
-              1 MB for the JSON API.
+              5 MB.
             </div>
             {uploadError ? (
               <div className="form-error" role="alert">
                 {uploadError}
               </div>
             ) : null}
-            {!application ? (
-              <p className="small muted" style={{ marginTop: "12px" }}>
-                Submit your identity details before uploading documents.
-              </p>
-            ) : (
+            <div
+              className="dropzone"
+              data-disabled={!application}
+              data-dragging={dragging}
+              onDragOver={(event) => {
+                if (!application) return;
+                event.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                if (!application) return;
+                pickFile(event.dataTransfer.files?.[0]);
+              }}
+            >
+              {application ? (
+                <>
+                  <Upload size={22} strokeWidth={1.5} aria-hidden="true" />
+                  <strong>Drag a file here or choose one</strong>
+                  <span className="small muted">
+                    PDF, JPEG or PNG · under 5 MB · one file per upload
+                  </span>
+                  <label
+                    htmlFor="document-file"
+                    className="btn btn-secondary btn-sm"
+                  >
+                    Choose file
+                  </label>
+                </>
+              ) : (
+                <>
+                  <LockKeyhole size={22} strokeWidth={1.5} aria-hidden="true" />
+                  <span>Submit your identity details to unlock uploads</span>
+                </>
+              )}
+            </div>
+            {application ? (
               <FormProvider {...uploadForm}>
                 <form
-                  onSubmit={uploadForm.handleSubmit(onUpload)}
+                  onSubmit={uploadForm.handleSubmit(onUpload, (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    setUploadError(
+                      firstError?.message ?? "Check the document and try again.",
+                    );
+                  })}
                   noValidate
-                  style={{ marginTop: "16px" }}
                 >
                   <div className="form-grid">
                     <div className="field span-2">
@@ -352,24 +423,17 @@ export function KycPage() {
                       </select>
                     </div>
                     <div className="field span-2">
-                      <label htmlFor="document-file">Choose file</label>
-                      <Controller
-                        name="contentBase64"
-                        control={uploadForm.control}
-                        render={({ field }) => (
-                          <input
-                            id="document-file"
-                            type="file"
-                            accept="application/pdf,image/jpeg,image/png"
-                            onChange={(event) =>
-                              pickFile(event.target.files?.[0], field.onChange)
-                            }
-                          />
-                        )}
+                      <input
+                        id="document-file"
+                        ref={fileInputRef}
+                        className="visually-hidden"
+                        type="file"
+                        accept="application/pdf,image/jpeg,image/png"
+                        onChange={(event) => pickFile(event.target.files?.[0])}
                       />
                       <span className="field-help">
-                        {uploadForm.watch("fileName") ||
-                          "PDF, JPEG or PNG under 1 MB."}
+                        {uploadForm.watch("documentFile")?.name ||
+                          "PDF, JPEG or PNG under 5 MB."}
                       </span>
                     </div>
                   </div>
@@ -378,8 +442,9 @@ export function KycPage() {
                       type="submit"
                       className="btn btn-secondary"
                       disabled={
+                        !application ||
                         uploadForm.formState.isSubmitting ||
-                        !uploadForm.watch("contentBase64")
+                        !uploadForm.watch("documentFile")
                       }
                     >
                       {uploadForm.formState.isSubmitting ? (
@@ -390,7 +455,7 @@ export function KycPage() {
                   </div>
                 </form>
               </FormProvider>
-            )}
+            ) : null}
             {uploaded.length ? (
               <ul className="link-list" style={{ marginTop: "16px" }}>
                 {uploaded.map((document) => (

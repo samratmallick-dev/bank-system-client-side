@@ -1,13 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useApiData } from "@/hooks/useApiData";
 import { banksApi } from "@/services/banks.api";
 import { LoadingRows } from "@/components/ui/StateViews";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useFeedback } from "@/contexts/FeedbackContext";
 import { titleCaseEnum } from "@/lib/format";
+import type { BankBranchView } from "@/types/bank";
 
 export function BanksPage() {
+  const { success, failure } = useFeedback();
   const [bankId, setBankId] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const banks = useApiData(
     () => banksApi.list().then((data) => data.banks),
     [],
@@ -20,6 +24,22 @@ export function BanksPage() {
     [bankId],
   );
 
+  useEffect(() => {
+    if (!copiedId) return;
+    const timer = window.setTimeout(() => setCopiedId(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copiedId]);
+
+  async function copyIfsc(branch: BankBranchView) {
+    try {
+      await navigator.clipboard.writeText(branch.ifscCode);
+      setCopiedId(branch.id);
+      success("IFSC code copied.");
+    } catch {
+      failure("Could not copy the IFSC code. Please copy it manually.");
+    }
+  }
+
   return (
     <>
       <div className="page-head">
@@ -29,13 +49,13 @@ export function BanksPage() {
             The active banks and branches available when opening an account.
           </p>
         </div>
-        <Link to="/app/accounts/new" className="btn btn-secondary">
+        <Link to="/app/accounts/new" className="btn btn-primary">
           Open an account
         </Link>
       </div>
 
       <div className="split">
-        <section className="section" style={{ marginTop: 0 }}>
+        <section className="section">
           <div className="section-head">
             <h2 className="section-title">Banks</h2>
           </div>
@@ -59,29 +79,34 @@ export function BanksPage() {
             </div>
           ) : null}
           {banks.data && banks.data.length ? (
-            <table className="data-table">
+            <table className="data-table" data-cards="true">
               <thead>
                 <tr>
                   <th scope="col">Bank</th>
                   <th scope="col">Code</th>
                   <th scope="col">Supported products</th>
                   <th scope="col">
-                    <span className="visually-hidden">Select</span>
+                    <span className="visually-hidden">Action</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {banks.data.map((bank) => (
-                  <tr key={bank.id} data-clickable="true">
-                    <td>{bank.name}</td>
-                    <td>{bank.code}</td>
-                    <td className="small muted">
+                  <tr
+                    key={bank.id}
+                    data-clickable="true"
+                    data-selected={bankId === bank.id ? "true" : undefined}
+                  >
+                    <td data-label="Bank">{bank.name}</td>
+                    <td data-label="Code">{bank.code}</td>
+                    <td className="small muted" data-label="Supported products">
                       {bank.supportedAccountTypes.map(titleCaseEnum).join(", ")}
                     </td>
-                    <td className="num">
+                    <td className="num" data-label="Action">
                       <button
                         type="button"
-                        className="btn btn-quiet btn-sm"
+                        className="btn btn-secondary btn-sm"
+                        aria-pressed={bankId === bank.id}
                         onClick={() => setBankId(bank.id)}
                       >
                         Branches
@@ -94,7 +119,7 @@ export function BanksPage() {
           ) : null}
         </section>
 
-        <section className="section" style={{ marginTop: 0 }}>
+        <section className="section">
           <div className="section-head">
             <h2 className="section-title">Branches</h2>
             <span className="section-note">
@@ -117,7 +142,27 @@ export function BanksPage() {
                     <span className="row-sub">
                       {branch.address.city}, {branch.address.state}
                     </span>
-                    <span className="row-sub">{branch.ifscCode}</span>
+                    <span className="row-sub">
+                      {branch.ifscCode}{" "}
+                      <button
+                        type="button"
+                        className="btn btn-quiet btn-sm"
+                        aria-label={
+                          copiedId === branch.id ? "Copied!" : "Copy IFSC code"
+                        }
+                        title={
+                          copiedId === branch.id ? "Copied!" : "Copy IFSC code"
+                        }
+                        onClick={() => void copyIfsc(branch)}
+                      >
+                        {copiedId === branch.id ? "Copied!" : "Copy"}
+                      </button>
+                      {copiedId === branch.id ? (
+                        <span className="small muted" role="status">
+                          IFSC code copied
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
                   <StatusBadge tone="success">Active</StatusBadge>
                 </li>

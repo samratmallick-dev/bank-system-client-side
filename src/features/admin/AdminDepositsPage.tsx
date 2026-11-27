@@ -6,10 +6,11 @@ import { Field, CheckboxField } from "@/components/ui/Field";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { transactionsApi } from "@/services/transactions.api";
+import { adminApi } from "@/services/admin.api";
 import { newIdempotencyKey } from "@/lib/format";
 import { formatMoney, rupeesToPaise } from "@/lib/money";
 import { toClientError } from "@/lib/errors";
-import { amount, currency, objectId } from "@/schemas/common";
+import { amount, currency, isObjectIdString } from "@/schemas/common";
 import type { MoneyMovementResult } from "@/types/transaction";
 
 const operations = [
@@ -23,7 +24,7 @@ const operations = [
 const operationSchema = z
   .object({
     operation: z.enum(operations),
-    accountId: objectId,
+    accountId: z.string().trim().min(1, "Enter an account id or number."),
     amount,
     currency,
     description: z.string().trim().max(200).optional().or(z.literal("")),
@@ -33,6 +34,13 @@ const operationSchema = z
   })
   .superRefine((values, ctx) => {
     if (values.operation === "REVERSAL") {
+      if (!isObjectIdString(values.accountId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["accountId"],
+          message: "Enter a 24-character transaction id.",
+        });
+      }
       if (!values.reason || values.reason.trim().length < 3) {
         ctx.addIssue({
           code: "custom",
@@ -40,6 +48,12 @@ const operationSchema = z
           message: "A reason of at least 3 characters is required.",
         });
       }
+    } else if (!isObjectIdString(values.accountId) && !/^\d{9,18}$/.test(values.accountId)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["accountId"],
+        message: "Enter a 24-character account id or a 9-18 digit account number.",
+      });
     }
   });
 type OperationValues = z.infer<typeof operationSchema>;
@@ -81,10 +95,18 @@ export function AdminDepositsPage() {
     if (!values) return;
     setBusy(true);
     try {
+      // Admin money operations take an account id. If a full account number was
+      // entered, resolve it through the admin lookup first.
+      let accountId = values.accountId;
+      if (values.operation !== "REVERSAL" && !isObjectIdString(accountId)) {
+        const resolved = await adminApi.account(accountId);
+        accountId = resolved.account.id;
+      }
+
       let data: MoneyMovementResult;
       if (values.operation === "DEPOSIT") {
         data = await transactionsApi.deposit({
-          toAccountId: values.accountId,
+          toAccountId: accountId,
           amount: Number(values.amount),
           currency: values.currency,
           ...(values.description ? { description: values.description } : {}),
@@ -98,7 +120,7 @@ export function AdminDepositsPage() {
         const kind =
           values.operation === "INTEREST_CREDIT" ? "interest" : "refund";
         data = await transactionsApi.credit(kind, {
-          toAccountId: values.accountId,
+          toAccountId: accountId,
           amount: Number(values.amount),
           currency: values.currency,
           ...(values.description ? { description: values.description } : {}),
@@ -106,7 +128,7 @@ export function AdminDepositsPage() {
         });
       } else if (values.operation === "FEE_DEBIT") {
         data = await transactionsApi.fee({
-          accountId: values.accountId,
+          accountId,
           amount: Number(values.amount),
           currency: values.currency,
           ...(values.description ? { description: values.description } : {}),
@@ -208,12 +230,14 @@ export function AdminDepositsPage() {
             />
             <Field<OperationValues>
               name="accountId"
-              label={isReversal ? "Transaction id to reverse" : "Account id"}
+              label={
+                isReversal ? "Transaction id to reverse" : "Account id or number"
+              }
               required
               help={
                 isReversal
                   ? "Reverses a completed, non-reversed transaction."
-                  : "The affected bank account."
+                  : "24-character id or the full account number shown to the customer."
               }
             />
             {!isReversal ? (

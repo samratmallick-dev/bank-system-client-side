@@ -3,6 +3,8 @@ import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate } from "react-router-dom";
 import { Field } from "@/components/ui/Field";
+import { RateLimitAlert } from "@/components/ui/RateLimitAlert";
+import { useRateLimit } from "@/hooks/useRateLimit";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { fieldErrorsToForm, toClientError } from "@/lib/errors";
@@ -13,6 +15,7 @@ export function RegisterPage() {
   const { success, failure } = useFeedback();
   const navigate = useNavigate();
   const [globalError, setGlobalError] = useState<string | null>(null);
+  const rateLimit = useRateLimit();
   const submitting = useRef(false);
 
   const form = useForm<RegisterValues>({
@@ -22,9 +25,10 @@ export function RegisterPage() {
   });
 
   async function onSubmit(values: RegisterValues) {
-    if (submitting.current) return;
+    if (submitting.current || rateLimit.active) return;
     submitting.current = true;
     setGlobalError(null);
+    rateLimit.clear();
     try {
       const result = await registerUser({
         name: values.name,
@@ -43,8 +47,10 @@ export function RegisterPage() {
       fieldErrorsToForm<keyof RegisterValues>(error.fieldErrors).forEach(
         ({ name, message }) => form.setError(name, { message }),
       );
-      setGlobalError(error.message);
-      failure(error.message);
+      if (!rateLimit.capture(error)) {
+        setGlobalError(error.message);
+        failure(error.message);
+      }
     } finally {
       submitting.current = false;
     }
@@ -57,7 +63,7 @@ export function RegisterPage() {
           Bank<span>System</span>
         </Link>
         <p className="auth-statement">
-          Start with an account, then add your accounts.
+          Register your account, then open your accounts.
         </p>
         <p className="auth-brand-note">
           Registration creates your sign-in. Bank accounts are opened
@@ -68,7 +74,14 @@ export function RegisterPage() {
       <section className="auth-panel">
         <div className="auth-panel-inner">
           <h1>Open an account</h1>
-          <p className="lead">Three details to create your sign-in.</p>
+          <p className="lead">Four details to create your sign-in.</p>
+          {rateLimit.state ? (
+            <RateLimitAlert
+              message={rateLimit.state.message}
+              remaining={rateLimit.remaining}
+              hasRetryAfter={rateLimit.state.hasRetryAfter}
+            />
+          ) : null}
           {globalError ? (
             <div className="form-error" role="alert">
               {globalError}
@@ -116,12 +129,13 @@ export function RegisterPage() {
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={form.formState.isSubmitting}
+                  disabled={form.formState.isSubmitting || rateLimit.active}
+                  aria-disabled={form.formState.isSubmitting || rateLimit.active}
                 >
                   {form.formState.isSubmitting ? (
                     <span className="spinner" aria-hidden="true" />
                   ) : null}
-                  Create sign-in
+                  Register
                 </button>
               </div>
             </form>

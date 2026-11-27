@@ -89,7 +89,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       path: SOCKET_PATH,
       withCredentials: true,
       reconnection: true,
-      reconnectionAttempts: 5,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 10000,
       auth: () => ({ token: `Bearer ${tokenStore.get() ?? ""}` }),
     });
 
@@ -116,6 +118,14 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       ) {
         window.dispatchEvent(new CustomEvent("bank:financial-update"));
       }
+      if (
+        notification?.type === "KYC_STATUS" ||
+        notification?.type === "ACCOUNT_ACTIVATED" ||
+        data.channel === "kyc:status" ||
+        data.channel === "account:activated"
+      ) {
+        window.dispatchEvent(new CustomEvent("bank:kyc-update"));
+      }
     };
 
     SERVER_EVENTS.forEach((event) => client.on(event, onNotification));
@@ -123,6 +133,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       refreshAttempted = false;
       setConnected(true);
       void reload();
+      window.dispatchEvent(new CustomEvent("bank:financial-update"));
+      window.dispatchEvent(new CustomEvent("bank:kyc-update"));
     });
     client.on("disconnect", (reason) => {
       setConnected(false);
@@ -132,15 +144,19 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     });
     client.on("connect_error", async (err: Error) => {
       setConnected(false);
-      if (err.message !== "Invalid socket credentials." || refreshAttempted)
-        return;
-      refreshAttempted = true;
-      try {
-        const token = await refreshAccessToken();
-        client.auth = { token: `Bearer ${token}` };
-        client.connect();
-      } catch {
-        window.dispatchEvent(new Event(AUTH_EVENTS.sessionEnded));
+      console.error("Socket connection error:", err.message);
+      // Only attempt a token refresh once per connection cycle. The
+      // refreshAccessToken() call updates tokenStore, which the function-based
+      // `auth` already reads on every reconnection attempt — no need to replace
+      // `client.auth` with a static token object.
+      if (err.message === "Invalid socket credentials." && !refreshAttempted) {
+        refreshAttempted = true;
+        try {
+          await refreshAccessToken();
+          client.connect();
+        } catch {
+          window.dispatchEvent(new Event(AUTH_EVENTS.sessionEnded));
+        }
       }
     });
 

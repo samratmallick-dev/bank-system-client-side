@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useApiData } from "@/hooks/useApiData";
+import { useKycUpdate } from "@/hooks/useFinancialUpdate";
 import { adminApi } from "@/services/admin.api";
 import { kycApi } from "@/services/kyc.api";
 import { ErrorState } from "@/components/ui/StateViews";
@@ -23,6 +24,7 @@ export function AdminOverviewPage() {
     () => adminApi.audit().then((data) => data.auditLogs),
     [],
   );
+  useKycUpdate(pending.reload);
 
   return (
     <>

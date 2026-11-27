@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
+import { CheckCircle2, CircleAlert } from "lucide-react";
 import { Field } from "@/components/ui/Field";
 import { useApiData } from "@/hooks/useApiData";
 import { accountsApi } from "@/services/accounts.api";
@@ -12,6 +13,7 @@ import { newIdempotencyKey, titleCaseEnum } from "@/lib/format";
 import { formatMoney, rupeesToPaise } from "@/lib/money";
 import { withdrawSchema, type WithdrawValues } from "@/schemas/transaction";
 import type { MoneyMovementResult } from "@/types/transaction";
+import type { AccountView } from "@/types/account";
 
 export function WithdrawPage() {
   const { success, failure } = useFeedback();
@@ -50,7 +52,15 @@ export function WithdrawPage() {
   const source = list.find(
     (account) => account.id === form.watch("fromAccountId"),
   );
-  const amountMinor = rupeesToPaise(form.watch("amount") ?? "0") ?? 0;
+
+  const amountValue = form.watch("amount") ?? "";
+  const amountMinor = rupeesToPaise(amountValue) ?? 0;
+  const amountProblem =
+    amountValue && !/^\d+(\.\d{1,2})?$/.test(amountValue.trim())
+      ? "Enter a valid amount with up to 2 decimals."
+      : source && amountMinor > source.balance.availableBalanceMinor
+        ? "Amount cannot exceed the available balance."
+        : undefined;
 
   async function confirm(values: WithdrawValues) {
     if (submitting.current) return;
@@ -101,6 +111,9 @@ export function WithdrawPage() {
     setStage("form");
   }
 
+  const stepIndex = stage === "form" ? 0 : stage === "review" ? 1 : 2;
+  const steps = ["Enter details", "Review", "Result"];
+
   return (
     <>
       <div className="page-head">
@@ -114,18 +127,16 @@ export function WithdrawPage() {
       </div>
 
       <div className="steps" aria-label="Withdrawal progress">
-        <span className="step" data-current={stage === "form"}>
-          1. Enter details
-        </span>
-        <span className="step" data-current={stage === "review"}>
-          2. Review
-        </span>
-        <span
-          className="step"
-          data-current={stage === "processing" || stage === "result"}
-        >
-          3. Result
-        </span>
+        {steps.map((label, index) => (
+          <span
+            key={label}
+            className="step"
+            data-complete={index < stepIndex ? "true" : undefined}
+            aria-current={index === stepIndex ? "step" : undefined}
+          >
+            {index + 1}. {label}
+          </span>
+        ))}
       </div>
 
       {globalError ? (
@@ -136,13 +147,21 @@ export function WithdrawPage() {
 
       {stage === "result" && result ? (
         <section className="panel">
-          <p className="small muted">
+          <p className="result-mark">
+            <CheckCircle2 size={18} aria-hidden="true" />
             Withdrawal {result.idempotent ? "already processed" : "completed"}
           </p>
           <p className="review-amount">
             {formatMoney(result.transaction.amountMinor)}
           </p>
           <dl className="definition-grid">
+            <div>
+              <dt>Reference</dt>
+              <dd className="mono-id">
+                {result.transaction.reference ||
+                  result.transaction.idempotencyKey}
+              </dd>
+            </div>
             <div>
               <dt>Transaction</dt>
               <dd>{result.transaction.id}</dd>
@@ -155,13 +174,6 @@ export function WithdrawPage() {
               <dt>Status</dt>
               <dd>{result.transaction.status}</dd>
             </div>
-            <div>
-              <dt>Reference</dt>
-              <dd>
-                {result.transaction.reference ||
-                  result.transaction.idempotencyKey}
-              </dd>
-            </div>
           </dl>
           <div className="form-actions">
             <Link
@@ -172,7 +184,7 @@ export function WithdrawPage() {
             </Link>
             <button
               type="button"
-              className="btn btn-quiet"
+              className="btn btn-secondary"
               onClick={startAgain}
             >
               Another withdrawal
@@ -184,7 +196,13 @@ export function WithdrawPage() {
       {stage === "review" ? (
         <section>
           <h2 className="section-title">Review this withdrawal</h2>
-          <div className="review-sheet">
+          {globalError ? (
+            <p className="result-mark" data-tone="error">
+              <CircleAlert size={18} aria-hidden="true" />
+              Withdrawal could not be completed
+            </p>
+          ) : null}
+          <dl className="review-sheet">
             <div className="review-row">
               <dt>From</dt>
               <dd>
@@ -205,7 +223,7 @@ export function WithdrawPage() {
               <dt>Amount</dt>
               <dd className="review-amount">{formatMoney(amountMinor)}</dd>
             </div>
-          </div>
+          </dl>
           <div className="notice">
             Daily withdrawal limits and minimum balance rules are enforced by
             the bank.
@@ -221,7 +239,7 @@ export function WithdrawPage() {
             </button>
             <button
               type="button"
-              className="btn btn-quiet"
+              className="btn btn-secondary"
               onClick={() => setStage("form")}
             >
               Edit details
@@ -233,7 +251,10 @@ export function WithdrawPage() {
       {stage === "form" ? (
         <FormProvider {...form}>
           <form
-            onSubmit={form.handleSubmit(() => setStage("review"))}
+            onSubmit={form.handleSubmit(() => {
+              if (amountProblem || !source) return;
+              setStage("review");
+            })}
             noValidate
           >
             <section>
@@ -258,15 +279,16 @@ export function WithdrawPage() {
                     }
                   >
                     <option value="">Select an account</option>
-                    {list.map((account) => (
+                    {list.map((account: AccountView) => (
                       <option
                         key={account.id}
                         value={account.id}
                         disabled={account.status !== "ACTIVE"}
                       >
                         {titleCaseEnum(account.accountType)},{" "}
-                        {account.accountNumber} (
-                        {account.status.replaceAll("_", " ")})
+                        {account.accountNumber} —{" "}
+                        {formatMoney(account.balance.availableBalanceMinor)}{" "}
+                        available
                       </option>
                     ))}
                   </select>
@@ -281,11 +303,15 @@ export function WithdrawPage() {
                   inputMode="decimal"
                   required
                   placeholder="0.00"
+                  error={amountProblem}
+                  help="Enter up to 2 decimals; cannot exceed the available balance."
                 />
                 <Field<WithdrawValues>
                   name="currency"
                   label="Currency"
                   required
+                  readOnly
+                  help="Only INR is supported."
                 />
                 <Field<WithdrawValues>
                   name="reference"
@@ -295,11 +321,11 @@ export function WithdrawPage() {
                 <Field<WithdrawValues> name="description" label="Description" />
               </div>
             </section>
-            <div className="form-actions">
+            <div className="form-actions sticky-bar">
               <button type="submit" className="btn btn-primary">
                 Review withdrawal
               </button>
-              <Link to="/app" className="btn btn-quiet">
+              <Link to="/app" className="btn btn-secondary">
                 Cancel
               </Link>
             </div>
@@ -310,7 +336,7 @@ export function WithdrawPage() {
       {stage === "processing" ? (
         <div className="panel" role="status" aria-busy="true">
           <span className="spinner" aria-hidden="true" />
-          <p style={{ marginTop: "12px" }}>Processing withdrawal…</p>
+          <p className="small muted">Processing withdrawal…</p>
         </div>
       ) : null}
     </>

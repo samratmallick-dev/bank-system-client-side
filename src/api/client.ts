@@ -20,7 +20,8 @@ export const api: AxiosInstance = axios.create({
   baseURL: BASE_URL,
   withCredentials: true,
   timeout: 15_000,
-  headers: { "Content-Type": "application/json" },
+  // Do not pin Content-Type here: axios sets application/json for object bodies
+  // and multipart/form-data (with boundary) for FormData file uploads.
   validateStatus: (status) => status >= 200 && status < 300,
 });
 
@@ -47,6 +48,15 @@ api.interceptors.request.use((config) => {
   return request;
 });
 
+function parseRetryAfter(value: unknown): number | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds);
+  const until = new Date(value).getTime();
+  if (Number.isNaN(until)) return undefined;
+  return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+}
+
 function normalizeError(error: unknown): ApiClientError {
   if (error instanceof ApiClientError) return error;
 
@@ -68,12 +78,15 @@ function normalizeError(error: unknown): ApiClientError {
 
     const envelope = error.response.data as ApiEnvelope<unknown> | undefined;
     const status = error.response.status;
+    const retryHeader = error.response.headers?.["retry-after"];
+    const retrySeconds = parseRetryAfter(retryHeader);
     return new ApiClientError({
       message: envelope?.message || error.message || "Request failed.",
       status,
       code: envelope?.code || `HTTP_${status}`,
       fieldErrors: envelope?.errors,
       requestId: envelope?.requestId,
+      retryAfterSeconds: retrySeconds,
     });
   }
 

@@ -5,6 +5,8 @@ export class ApiClientError extends Error {
   readonly code: string;
   readonly fieldErrors: ApiErrorDetail[];
   readonly requestId?: string;
+  /** Parsed from the Retry-After response header when the API supplies one. */
+  readonly retryAfterSeconds?: number;
 
   constructor(options: {
     message: string;
@@ -12,6 +14,7 @@ export class ApiClientError extends Error {
     code: string;
     fieldErrors?: ApiErrorDetail[];
     requestId?: string;
+    retryAfterSeconds?: number;
   }) {
     super(options.message);
     this.name = "ApiClientError";
@@ -19,6 +22,7 @@ export class ApiClientError extends Error {
     this.code = options.code;
     this.fieldErrors = options.fieldErrors ?? [];
     this.requestId = options.requestId;
+    this.retryAfterSeconds = options.retryAfterSeconds;
   }
 
   get isUnauthorized(): boolean {

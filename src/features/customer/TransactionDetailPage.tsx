@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { useApiData } from "@/hooks/useApiData";
+import { useFinancialUpdate } from "@/hooks/useFinancialUpdate";
 import { transactionsApi } from "@/services/transactions.api";
 import { ErrorState } from "@/components/ui/StateViews";
 import { TransactionStatus } from "@/components/ui/StatusBadge";
@@ -13,6 +14,8 @@ export function TransactionDetailPage() {
     () => transactionsApi.ledger(id).then((data) => data.ledgerEntries),
     [id],
   );
+
+  useFinancialUpdate(() => void console.log("Financial update received"));
 
   if (transaction.error)
     return (

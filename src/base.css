@@ -29,7 +29,7 @@ body {
   background: color-mix(in oklab, var(--color-accent) 20%, transparent);
 }
 
-:focus-visible {
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -47,6 +47,8 @@ h3 {
   font-family: var(--font-display);
   font-weight: var(--display-weight, 700);
   font-synthesis: none;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
   letter-spacing: var(--tracking-display);
   line-height: 1.05;
   overflow-wrap: break-word;
@@ -117,8 +119,30 @@ textarea {
 
 .num,
 .figure,
-td.num {
-  font-variant-numeric: tabular-nums;
+.stat-value,
+.review-amount,
+.mono-id,
+time,
+td.num,
+th.num,
+dd {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+input[readonly] {
+  background: var(--color-paper-3);
+  color: var(--color-ink-2);
+  cursor: default;
+}
+
+[aria-disabled="true"] {
+  cursor: not-allowed;
 }
 
 .visually-hidden {

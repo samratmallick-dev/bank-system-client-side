@@ -77,6 +77,15 @@ export const accountNumber = z
   .trim()
   .regex(/^\d{9,18}$/, "Enter 9 to 18 digits.");
 
+export const isObjectIdString = (value: string): boolean =>
+  /^[a-fA-F0-9]{24}$/.test(value);
+
+/** Admin forms accept either a 24-character id or a full account number. */
+export const accountIdentifier = z.string().trim().refine(
+  (value) => isObjectIdString(value) || /^\d{9,18}$/.test(value),
+  "Enter a 24-character id or a 9-18 digit account number.",
+);
+
 export const currency = z
   .string()
   .regex(/^[A-Z]{3}$/, "Currency must be a 3-letter code.");

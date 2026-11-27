@@ -4,11 +4,16 @@ import { useApiData } from "@/hooks/useApiData";
 import { authApi } from "@/services/auth.api";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LoadingRows } from "@/components/ui/StateViews";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { AUTH_EVENTS, tokenStore } from "@/lib/tokenStore";
 import { toClientError } from "@/lib/errors";
-import { formatDateTime } from "@/lib/format";
+import {
+  formatIp,
+  formatSessionDateTime,
+  parseUserAgent,
+} from "@/lib/format";
 import type { SessionView } from "@/types/auth";
 
 export function SessionsPage() {
@@ -69,7 +74,11 @@ export function SessionsPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button type="button" className="btn btn-danger" onClick={() => setConfirmAll(true)}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => setConfirmAll(true)}
+          >
             Sign out everywhere
           </button>
         </div>
@@ -97,7 +106,7 @@ export function SessionsPage() {
       ) : null}
       {sessions.data && sessions.data.length ? (
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table" data-cards="true">
             <thead>
               <tr>
                 <th scope="col">Device</th>
@@ -113,27 +122,39 @@ export function SessionsPage() {
             <tbody>
               {sessions.data.map((session) => (
                 <tr key={session.id}>
-                  <td>
-                    {session.userAgent || "Unknown device"}
+                  <td data-label="Device">
+                    <span title={session.userAgent}>
+                      {parseUserAgent(session.userAgent)}
+                    </span>
                     {session.isCurrent ? (
-                      <span className="row-sub">This device</span>
+                      <StatusBadge tone="success">This device</StatusBadge>
                     ) : null}
                   </td>
-                  <td>{session.ipAddress || "—"}</td>
-                  <td>{formatDateTime(session.createdAt)}</td>
-                  <td>
-                    {session.lastUsedAt
-                      ? formatDateTime(session.lastUsedAt)
-                      : "—"}
+                  <td data-label="IP address">{formatIp(session.ipAddress)}</td>
+                  <td data-label="Started">
+                    <span className="nowrap">
+                      {formatSessionDateTime(session.createdAt)}
+                    </span>
                   </td>
-                  <td>{formatDateTime(session.expiresAt)}</td>
-                  <td className="num">
+                  <td data-label="Last used">
+                    <span className="nowrap">
+                      {session.lastUsedAt
+                        ? formatSessionDateTime(session.lastUsedAt)
+                        : "—"}
+                    </span>
+                  </td>
+                  <td data-label="Expires">
+                    <span className="nowrap">
+                      {formatSessionDateTime(session.expiresAt)}
+                    </span>
+                  </td>
+                  <td className="num" data-label="Action">
                     <button
                       type="button"
-                      className="btn btn-quiet btn-sm"
+                      className="btn btn-danger btn-sm"
                       onClick={() => setTarget(session)}
                     >
-                      Revoke
+                      {session.isCurrent ? "Sign out" : "Revoke"}
                     </button>
                   </td>
                 </tr>
@@ -146,16 +167,14 @@ export function SessionsPage() {
       <ConfirmDialog
         open={!!target}
         title={
-          target?.isCurrent
-            ? "Revoke this device and sign out?"
-            : "Revoke this session?"
+          target?.isCurrent ? "Sign out of this device?" : "Revoke this session?"
         }
         description={
           target?.isCurrent
-            ? "This is the device you are using. You will be signed out and will need to sign in again."
+            ? "You will be signed out here."
             : "The device will lose access when it next makes a request."
         }
-        confirmLabel="Revoke session"
+        confirmLabel={target?.isCurrent ? "Sign out" : "Revoke session"}
         busy={busy}
         onConfirm={revoke}
         onCancel={() => setTarget(null)}

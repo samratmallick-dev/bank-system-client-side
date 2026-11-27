@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useApiData } from "@/hooks/useApiData";
+import { useFinancialUpdate } from "@/hooks/useFinancialUpdate";
 import { accountsApi } from "@/services/accounts.api";
 import { transactionsApi } from "@/services/transactions.api";
 import { EmptyState } from "@/components/ui/StateViews";
@@ -31,6 +32,7 @@ export function TransactionsPage() {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
 
+  const invalidDateRange = Boolean(from && to && from > to);
   const query: TransactionListParams = {
     page,
     limit,
@@ -41,13 +43,14 @@ export function TransactionsPage() {
       ? { status: status as TransactionListParams["status"] }
       : {}),
     ...(accountId ? { accountId } : {}),
-    ...(from ? { from } : {}),
-    ...(to ? { to } : {}),
+    ...(from && !invalidDateRange ? { from } : {}),
+    ...(to && !invalidDateRange ? { to } : {}),
   };
 
   const key = JSON.stringify(query);
   const data = useApiData(() => transactionsApi.list(query), [key]);
   const { data: payload, loading, error, reload } = data;
+  useFinancialUpdate(accounts.reload, reload);
   const rows = payload?.transactions ?? [];
 
   function setFilter(name: string, value: string) {
@@ -77,7 +80,7 @@ export function TransactionsPage() {
 
       <section className="panel panel-tight">
         <div>
-          <div className="form-grid">
+          <div className="filter-grid">
             <div className="field">
               <label htmlFor="filter-type">Type</label>
               <select
@@ -144,6 +147,8 @@ export function TransactionsPage() {
                 id="filter-from"
                 type="date"
                 value={from}
+                aria-invalid={invalidDateRange || undefined}
+                aria-describedby={invalidDateRange ? "date-range-error" : undefined}
                 onChange={(event) => setFilter("from", event.target.value)}
               />
             </div>
@@ -153,14 +158,30 @@ export function TransactionsPage() {
                 id="filter-to"
                 type="date"
                 value={to}
+                aria-invalid={invalidDateRange || undefined}
+                aria-describedby={invalidDateRange ? "date-range-error" : undefined}
                 onChange={(event) => setFilter("to", event.target.value)}
               />
             </div>
           </div>
+          {invalidDateRange ? (
+            <p id="date-range-error" className="field-error" role="alert">
+              From date must be on or before To date.
+            </p>
+          ) : null}
+          <div className="form-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setParams(new URLSearchParams())}
+            >
+              Clear filters
+            </button>
+          </div>
         </div>
       </section>
 
-      <section className="section" style={{ marginTop: 0 }}>
+      <section className="section">
         <div className="section-head">
           <h2 className="section-title">Ledger</h2>
           <span className="section-note">
@@ -203,7 +224,7 @@ export function TransactionsPage() {
         ) : (
           <>
             <div className="table-wrap">
-              <table className="data-table">
+              <table className="data-table" data-cards="true">
                 <thead>
                   <tr>
                     <th scope="col">Transaction</th>
@@ -218,7 +239,7 @@ export function TransactionsPage() {
                 <tbody>
                   {rows.map((transaction) => (
                     <tr key={transaction.id} data-clickable="true">
-                      <td>
+                      <td data-label="Transaction">
                         <Link
                           className="row-title"
                           to={`/app/transactions/${transaction.id}`}
@@ -229,15 +250,15 @@ export function TransactionsPage() {
                           {transaction.description || "No description"}
                         </span>
                       </td>
-                      <td className="mono-id">
+                      <td className="mono-id" data-label="Account ids">
                         {transaction.fromAccount.slice(-6)} →{" "}
                         {transaction.toAccount.slice(-6)}
                       </td>
-                      <td>{formatDateTime(transaction.createdAt)}</td>
-                      <td>
+                      <td data-label="Date">{formatDateTime(transaction.createdAt)}</td>
+                      <td data-label="Status">
                         <TransactionStatus status={transaction.status} />
                       </td>
-                      <td className="num">
+                      <td className="num" data-label="Amount">
                         {formatSignedMoney(transaction.amountMinor)}
                       </td>
                     </tr>

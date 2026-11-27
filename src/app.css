@@ -25,11 +25,31 @@ body {
 .topbar-inner {
   max-width: var(--container);
   margin-inline: auto;
-  padding-inline: var(--gutter);
-  min-height: var(--space-2xl);
+  /* Same columns/gutters as .shell-body so the logo and actions line up
+     with the rail and content column. */
+  display: grid;
+  grid-template-columns: var(--shell-rail) minmax(0, 1fr);
+  align-items: center;
+  min-height: var(--header-h);
+  height: var(--header-h);
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding-left: var(--space-md);
+  min-width: 0;
+}
+
+.topbar-main {
   display: flex;
   align-items: center;
   gap: var(--space-md);
+  min-width: 0;
+  padding-left: var(--shell-gutter);
+  padding-right: var(--shell-gutter);
+  height: 100%;
 }
 
 .wordmark {
@@ -49,7 +69,16 @@ body {
 .topbar-context {
   font-size: 0.8125rem;
   color: var(--color-muted);
-  margin-left: var(--space-lg);
+}
+
+.live-indicator {
+  display: inline-block;
+  margin-left: var(--space-sm);
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #fff7e6;
+  color: #9a6700;
+  font-size: 0.75rem;
 }
 
 .topbar-actions {
@@ -63,6 +92,9 @@ body {
   font-size: 0.875rem;
   color: var(--color-ink-2);
   white-space: nowrap;
+  border: 1px solid var(--color-rule);
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-pill);
 }
 
 .topbar .menu-toggle {
@@ -74,7 +106,7 @@ body {
   max-width: var(--container);
   margin-inline: auto;
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: var(--shell-rail) minmax(0, 1fr);
   align-items: start;
 }
 
@@ -82,9 +114,10 @@ body {
   border-right: 1px solid var(--color-rule);
   padding: var(--space-lg) var(--space-md) var(--space-xl);
   position: sticky;
-  top: var(--space-2xl);
-  max-height: calc(100dvh - var(--space-2xl));
+  top: var(--header-h);
+  height: calc(100dvh - var(--header-h));
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .rail-scroller {
@@ -139,7 +172,8 @@ body {
 
 .main {
   min-width: 0;
-  padding: var(--space-xl) var(--gutter) var(--space-3xl);
+  max-width: calc(var(--container) - var(--shell-rail));
+  padding: var(--space-xl) var(--shell-gutter) var(--space-3xl);
 }
 
 .container {
@@ -180,6 +214,17 @@ body {
   margin-top: var(--space-xl);
 }
 
+/* A section that follows a stat band, filter panel or step indicator gets
+   one consistent rhythm instead of sitting flush against the rule above. */
+.stat-row + .section,
+.stat-row + .split > .section,
+.panel + .section,
+.steps + .section,
+.page-head + .section,
+.steps + form > .section {
+  margin-top: var(--space-band);
+}
+
 .section-head {
   display: flex;
   align-items: baseline;
@@ -188,6 +233,11 @@ body {
   border-bottom: 1px solid var(--color-rule-2);
   padding-bottom: var(--space-xs);
   margin-bottom: var(--space-md);
+}
+
+/* Avoid two rules stacked on top of each other in empty states. */
+.section-head + .empty {
+  border-top: 0;
 }
 
 .section-title {
@@ -208,6 +258,9 @@ body {
 .stat {
   padding: var(--space-lg) var(--space-md) var(--space-lg) 0;
   min-width: 0;
+  display: grid;
+  grid-template-rows: var(--stat-line) auto auto;
+  align-content: start;
 }
 
 .stat + .stat {
@@ -219,13 +272,21 @@ body {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--text-2xl);
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+  /* Fixed value box: every label in the strip starts on the same baseline. */
+  line-height: var(--stat-line);
+  height: var(--stat-line);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
   overflow-wrap: break-word;
 }
 
 .stat-value.sm {
   font-size: var(--text-xl);
+}
+
+.stat .badge {
+  justify-self: start;
+  align-self: center;
 }
 
 .stat-label {
@@ -321,7 +382,7 @@ table.data-table {
   text-decoration: none;
 }
 
-.data-table .row-sub {
+.row-sub {
   display: block;
   color: var(--color-muted);
   font-size: 0.75rem;
@@ -398,9 +459,16 @@ table.data-table {
   outline-offset: 2px;
 }
 
-.btn:disabled {
-  opacity: 0.55;
+/* Disabled never looks like a filled primary: no filled background, reduced
+   contrast text and a non-pointer cursor. */
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  background: transparent;
+  border-color: var(--color-rule);
+  color: var(--color-muted);
+  opacity: 1;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .btn-primary {
@@ -422,15 +490,20 @@ table.data-table {
   background: var(--color-paper-2);
 }
 
+/* Text actions are still buttons: give them a quiet but visible affordance. */
 .btn-quiet {
   background: transparent;
   color: var(--color-ink-2);
   padding-inline: var(--space-sm);
+  border-bottom: 1px solid var(--color-rule);
 }
 
-.btn-quiet:hover:not(:disabled) {
+.btn-quiet:hover:not(:disabled),
+.btn-quiet:focus-visible {
   background: var(--color-paper-2);
   color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .btn-danger {
@@ -467,7 +540,16 @@ table.data-table {
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-md);
+  /* One row rhythm regardless of whether a field has help text. */
+  row-gap: var(--space-lg);
+  column-gap: var(--space-md);
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: var(--space-md);
+  column-gap: var(--space-md);
 }
 
 .form-grid .span-2 {
@@ -523,10 +605,41 @@ table.data-table {
   padding-right: 32px;
 }
 
-.field input:hover,
-.field select:hover,
-.field textarea:hover {
+.field input:hover:not(:disabled):not([readonly]),
+.field select:hover:not(:disabled),
+.field textarea:hover:not(:disabled) {
   background-color: var(--color-paper-2);
+}
+
+.field input[readonly] {
+  border-style: dashed;
+  background: var(--color-paper-3);
+  color: var(--color-ink-2);
+  font-weight: 600;
+}
+
+.field .uppercase {
+  text-transform: uppercase;
+}
+
+.password-wrap {
+  position: relative;
+  display: grid;
+}
+
+.password-wrap input {
+  padding-right: 76px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  height: calc(var(--space-xl) - 2px);
+  border: 0;
+  border-left: 1px solid var(--color-rule);
+  min-width: 64px;
+  font-size: 0.75rem;
 }
 
 .field input:focus-visible,
@@ -544,20 +657,34 @@ table.data-table {
 .field input:disabled,
 .field select:disabled,
 .field textarea:disabled {
-  opacity: 0.55;
+  opacity: 1;
+  background: var(--color-paper-3);
+  color: var(--color-muted);
   cursor: not-allowed;
 }
 
-.field-help {
+.field-help,
+.field-error {
   font-size: 0.75rem;
+  line-height: 1.25rem;
+  min-height: 1.25rem;
+}
+
+.field-help {
   color: var(--color-muted);
-  min-height: 1lh;
 }
 
 .field-error {
-  font-size: 0.75rem;
   color: var(--color-error);
-  min-height: 1lh;
+  font-weight: 500;
+}
+
+/* One error style everywhere: thin red border, no fill change. */
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"],
+.field textarea[aria-invalid="true"] {
+  border-width: 2px;
+  background: var(--color-paper);
 }
 
 .checkbox-field {
@@ -583,10 +710,17 @@ table.data-table {
 
 .form-error {
   border: 1px solid var(--color-error);
+  border-left-width: 3px;
   color: var(--color-error);
   padding: var(--space-sm) var(--space-md);
   font-size: 0.875rem;
   margin-bottom: var(--space-md);
+}
+
+.rate-alert {
+  display: grid;
+  gap: var(--space-3xs);
+  background: color-mix(in oklab, var(--color-error) 6%, var(--color-paper));
 }
 
 .notice {
@@ -624,9 +758,20 @@ table.data-table {
   border-left: 0;
 }
 
-.step[data-current="true"] {
+.step[data-complete="true"] {
+  color: var(--color-ink-2);
+}
+
+.step[data-complete="true"]::before {
+  content: "✓ ";
+  color: var(--color-success);
+  font-weight: 700;
+}
+
+.step[aria-current="step"] {
   color: var(--color-ink);
-  border-top: 2px solid var(--color-accent);
+  border-top: 3px solid var(--color-accent);
+  background: var(--color-paper-2);
   font-weight: 600;
 }
 
@@ -659,13 +804,66 @@ table.data-table {
 .review-amount {
   font-family: var(--font-display);
   font-size: var(--text-3xl);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+.result-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-success);
+  font-weight: 600;
+  font-size: 0.875rem;
+  margin-bottom: var(--space-sm);
+}
+
+.result-mark[data-tone="error"] {
+  color: var(--color-error);
+}
+
+.sticky-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  background: var(--color-paper);
+  border-top: 1px solid var(--color-rule-2);
+  padding-block: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+.dropzone {
+  border: 2px dashed var(--color-rule-2);
+  padding: var(--space-lg);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-xs);
+  text-align: center;
+  font-size: 0.875rem;
+  background: var(--color-paper);
+}
+
+.dropzone[data-dragging="true"] {
+  border-color: var(--color-accent);
+  background: color-mix(in oklab, var(--color-accent) 6%, var(--color-paper));
+}
+
+.dropzone[data-disabled="true"] {
+  border-color: var(--color-rule);
+  background: var(--color-paper-3);
+  color: var(--color-muted);
+}
+
+.data-table tr[data-selected="true"] td {
+  background: color-mix(in oklab, var(--color-accent) 10%, var(--color-paper));
+  box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
 .empty {
   border-block: 1px solid var(--color-rule);
   padding: var(--space-xl) var(--space-md);
-  max-width: 60ch;
+  width: 100%;
+  max-width: none;
 }
 
 .empty-title {
@@ -805,18 +1003,23 @@ dialog.confirm p {
 }
 
 .auth-shell {
-  min-height: 100dvh;
+  /* Public header is one row; the hero must fit inside the remaining viewport
+     so its footnote is never cut off. */
+  min-height: calc(100dvh - var(--header-h) - 3px);
+  max-width: var(--container);
+  margin-inline: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(380px, 480px);
+  grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
 }
 
 .auth-brand {
   background: var(--color-ink);
   color: var(--color-paper);
-  padding: var(--space-2xl) var(--gutter);
+  padding: clamp(var(--space-md), 4vh, var(--space-2xl)) var(--gutter);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: var(--space-lg);
   min-width: 0;
 }
 
@@ -830,20 +1033,22 @@ dialog.confirm p {
 
 .auth-statement {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-size: clamp(1.8rem, 3.2vw, 2.75rem);
   font-weight: 700;
-  line-height: 1.08;
+  line-height: 1.1;
   letter-spacing: -0.02em;
-  max-width: 16ch;
-  margin-top: var(--space-2xl);
+  font-variant-numeric: lining-nums tabular-nums;
+  max-width: 18ch;
+  margin-top: clamp(var(--space-lg), 7vh, var(--space-2xl));
 }
 
 .auth-brand-note {
-  font-size: 0.875rem;
-  opacity: 0.75;
-  max-width: 48ch;
-  border-top: 1px solid color-mix(in oklab, var(--color-paper) 30%, transparent);
+  font-size: 0.8125rem;
+  opacity: 0.85;
+  max-width: 52ch;
+  border-top: 1px solid color-mix(in oklab, var(--color-paper) 35%, transparent);
   padding-top: var(--space-md);
+  margin-top: auto;
 }
 
 .auth-panel {
@@ -879,10 +1084,18 @@ dialog.confirm p {
   color: var(--color-accent);
 }
 
+.public-page {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
 .public-head {
   border-bottom: 3px double var(--color-rule-2);
-  padding-bottom: var(--space-md);
-  margin-bottom: var(--space-xl);
+  min-height: var(--header-h);
+  padding-block: var(--space-sm);
+  margin-bottom: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -892,6 +1105,12 @@ dialog.confirm p {
 
 .public-head .wordmark {
   font-size: 1.35rem;
+}
+
+.public-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
 }
 
 .link-list {
@@ -959,16 +1178,50 @@ dialog.confirm p {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .topbar-inner {
+    display: flex;
+    gap: var(--space-sm);
+    padding-inline: var(--space-md);
+  }
+
+  .topbar-brand,
+  .topbar-main {
+    padding: 0;
+  }
+
+  .topbar-main {
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+
   .rail {
     display: none;
-    position: static;
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    bottom: 0;
+    width: min(320px, 88vw);
+    height: auto;
     max-height: none;
-    border-right: 0;
-    border-bottom: 1px solid var(--color-rule);
+    z-index: var(--z-dropdown);
+    background: var(--color-paper);
+    border-right: 1px solid var(--color-rule-2);
+    box-shadow: 8px 0 24px color-mix(in oklab, var(--color-ink) 18%, transparent);
   }
 
   .rail[data-open="true"] {
     display: block;
+  }
+
+  .rail-backdrop {
+    position: fixed;
+    inset: var(--header-h) 0 0;
+    z-index: calc(var(--z-dropdown) - 1);
+    background: color-mix(in oklab, var(--color-ink) 45%, transparent);
+    border: 0;
+    width: 100%;
+    height: auto;
+    cursor: default;
   }
 
   .topbar .menu-toggle {
@@ -977,6 +1230,7 @@ dialog.confirm p {
 
   .main {
     padding-top: var(--space-lg);
+    max-width: none;
   }
 
   .split,
@@ -1035,8 +1289,72 @@ dialog.confirm p {
     grid-column: auto;
   }
 
+  .stat-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat {
+    padding: var(--space-sm) var(--space-sm) var(--space-md) 0;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .stat:nth-child(-n + 2) {
+    border-top: 0;
+  }
+
+  .stat:nth-child(odd) {
+    border-left: 0;
+  }
+
   .stat + .stat {
-    padding-left: var(--space-md);
+    padding-left: var(--space-sm);
+  }
+
+  /* Tables become stacked cards: each cell carries its own heading. */
+  .data-table[data-cards="true"] thead {
+    display: none;
+  }
+
+  .data-table[data-cards="true"],
+  .data-table[data-cards="true"] tbody,
+  .data-table[data-cards="true"] tr,
+  .data-table[data-cards="true"] td {
+    display: block;
+    width: 100%;
+  }
+
+  .data-table[data-cards="true"] tr {
+    border-block: 1px solid var(--color-rule-2);
+    padding-block: var(--space-sm);
+  }
+
+  .data-table[data-cards="true"] td {
+    border: 0;
+    padding: var(--space-3xs) var(--space-sm);
+    text-align: left !important;
+  }
+
+  .data-table[data-cards="true"] td::before {
+    content: attr(data-label) ": ";
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    margin-right: var(--space-xs);
+  }
+
+  .filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .field input,
+  .field select,
+  .field textarea,
+  .btn {
+    min-height: var(--tap-target);
+  }
+
+  .btn-sm {
+    min-height: var(--tap-target);
   }
 
   .steps {
@@ -1064,6 +1382,40 @@ dialog.confirm p {
 
   .review-row dd {
     text-align: left;
+  }
+
+  /* Action-first order on the overview: stats, accounts/KYC, then ledger. */
+  .split-action-first > :first-child {
+    order: 2;
+  }
+
+  .split-action-first > :last-child {
+    order: 1;
+  }
+
+  .auth-brand {
+    min-height: 160px;
+    padding-block: var(--space-md);
+    gap: var(--space-sm);
+  }
+
+  .auth-statement {
+    font-size: 1.35rem;
+    max-width: none;
+    margin-top: 0;
+  }
+
+  .auth-brand .wordmark {
+    font-size: 1rem;
+  }
+
+  .auth-panel {
+    padding-block: var(--space-lg);
+  }
+
+  .auth-panel .field input,
+  .auth-panel .field select {
+    font-size: 16px;
   }
 
   .feedback-stack {

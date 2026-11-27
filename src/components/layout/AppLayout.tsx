@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   Activity,
@@ -88,13 +88,54 @@ const adminNav: Array<{ title: string; items: NavItem[] }> = [
   },
 ];
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function AppLayout({ area }: { area: "customer" | "admin" }) {
   const { user, logout } = useAuth();
-  const { unreadCount } = useNotifications();
+  const { unreadCount, connected } = useNotifications();
   const { success, failure } = useFeedback();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLButtonElement>(null);
+  const railRef = useRef<HTMLElement>(null);
   const nav = area === "customer" ? customerNav : adminNav;
+
+  const closeMenu = useCallback((restoreFocus = false) => {
+    setMenuOpen(false);
+    if (restoreFocus) menuRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const rail = railRef.current;
+    const focusables = () =>
+      rail ? Array.from(rail.querySelectorAll<HTMLElement>(FOCUSABLE)) : [];
+    focusables()[0]?.focus();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu(true);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen, closeMenu]);
 
   async function onLogout() {
     try {
@@ -110,51 +151,67 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner">
-          <button
-            type="button"
-            className="btn btn-quiet btn-sm menu-toggle"
-            aria-expanded={menuOpen}
-            aria-controls="app-rail"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-            Menu
-          </button>
-          <Link
-            to={area === "customer" ? "/app" : "/admin"}
-            className="wordmark"
-          >
-            Bank<span>System</span>
-          </Link>
-          <span className="topbar-context">
-            {area === "customer" ? "Customer banking" : "Bank operations"}
-          </span>
-          <div className="topbar-actions">
-            {area === "customer" ? (
-              <Link to="/app/notifications" className="btn btn-quiet btn-sm">
-                <Bell size={16} aria-hidden="true" />
-                <span className="topbar-label">Notifications</span>
-                {unreadCount > 0 ? (
-                  <span className="count">{unreadCount}</span>
-                ) : null}
-              </Link>
-            ) : null}
-            <span className="topbar-user">{user?.name}</span>
+          <div className="topbar-brand">
             <button
               type="button"
-              className="btn btn-quiet btn-sm"
-              onClick={onLogout}
+              ref={menuRef}
+              className="btn btn-quiet btn-sm menu-toggle"
+              aria-expanded={menuOpen}
+              aria-controls="app-rail"
+              onClick={() => setMenuOpen((open) => !open)}
             >
-              <LogOut size={16} aria-hidden="true" />
-              <span className="topbar-label">Sign out</span>
+              {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+              Menu
             </button>
+            <Link
+              to={area === "customer" ? "/app" : "/admin"}
+              className="wordmark"
+            >
+              Bank<span>System</span>
+            </Link>
+          </div>
+          <div className="topbar-main">
+            <span className="topbar-context">
+              {area === "customer" ? "Customer banking" : "Bank operations"}
+              {!connected ? (
+                <span className="live-indicator" role="status">
+                  Live updates disconnected — reconnecting…
+                </span>
+              ) : null}
+            </span>
+            <div className="topbar-actions">
+              <span
+                className="topbar-user"
+                aria-label={`Signed in as ${user?.name ?? "user"}`}
+              >
+                {user?.name}
+              </span>
+              <button
+                type="button"
+                className="btn btn-quiet btn-sm"
+                onClick={onLogout}
+              >
+                <LogOut size={16} aria-hidden="true" />
+                <span className="topbar-label">Sign out</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
+      {menuOpen ? (
+        <button
+          type="button"
+          className="rail-backdrop"
+          aria-label="Close navigation"
+          onClick={() => closeMenu(true)}
+        />
+      ) : null}
+
       <div className="shell-body">
         <aside
           id="app-rail"
+          ref={railRef}
           className="rail"
           data-open={menuOpen}
           aria-label="Main navigation"
@@ -173,6 +230,11 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
                   >
                     <item.icon size={16} aria-hidden="true" />
                     {item.label}
+                    {item.to === "/app/notifications" && unreadCount > 0 ? (
+                      <span className="count" aria-label={`${unreadCount} unread`}>
+                        {unreadCount}
+                      </span>
+                    ) : null}
                   </NavLink>
                 ))}
               </div>
