@@ -13,6 +13,7 @@ interface RequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
   _isRefreshRequest?: boolean;
   _sentAccessToken?: string | null;
+  _rateRetry?: boolean;
 }
 
 const BASE_URL =
@@ -221,6 +222,19 @@ api.interceptors.response.use(
   async (error: unknown) => {
     const normalized = normalizeError(error);
     const config = (error as AxiosError)?.config as RequestConfig | undefined;
+
+    if (
+      normalized.status === 429 &&
+      config &&
+      !config._rateRetry &&
+      normalized.retryAfterSeconds !== undefined &&
+      normalized.retryAfterSeconds > 0 &&
+      normalized.retryAfterSeconds <= 5
+    ) {
+      config._rateRetry = true;
+      await delay(normalized.retryAfterSeconds * 1000);
+      return api.request(config);
+    }
 
     const currentToken = tokenStore.get();
     const tokenChangedExternally =

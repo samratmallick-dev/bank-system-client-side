@@ -46,6 +46,10 @@ export const authApi = {
     return requestData(api.get<ApiEnvelope<MeResponse>>("/auth/me"));
   },
 
+  async sessionStatus(): Promise<void> {
+    await api.get("/auth/session-status");
+  },
+
   sessions() {
     return requestData(
       api.get<ApiEnvelope<{ sessions: SessionView[] }>>("/auth/sessions"),

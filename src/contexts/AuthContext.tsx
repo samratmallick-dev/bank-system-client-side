@@ -60,7 +60,11 @@ function clearRoleCache(): void {
   }
 }
 
-async function detectRole(): Promise<UserRole> {
+async function detectRole(knownRole?: UserRole): Promise<UserRole> {
+  if (knownRole === "ADMIN" || knownRole === "CUSTOMER") {
+    return knownRole;
+  }
+
   try {
     const cached = JSON.parse(
       sessionStorage.getItem(ROLE_CACHE_KEY) ?? "null",
@@ -150,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let detectedRole: UserRole | null;
 
       try {
-        detectedRole = await detectRole();
+        detectedRole = await detectRole(me.user.role);
       } catch {
         detectedRole = null;
       }
@@ -216,6 +220,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener(AUTH_EVENTS.sessionEnded, onSessionEnded);
     };
   }, [hydrate]);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+
+    const check = () => {
+      void authApi.sessionStatus().catch(() => undefined);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+
+    const timer = window.setInterval(check, 15_000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", check);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", check);
+    };
+  }, [status]);
 
   const applyAuth = useCallback(
     async (session: AuthResponse) => {
