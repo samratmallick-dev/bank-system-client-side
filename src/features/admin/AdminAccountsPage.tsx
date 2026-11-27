@@ -6,7 +6,12 @@ import { Field } from "@/components/ui/Field";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AccountStatus } from "@/components/ui/StatusBadge";
 import { useApiData } from "@/hooks/useApiData";
-import { useFinancialUpdate, useKycUpdate } from "@/hooks/useFinancialUpdate";
+import {
+  useAdminAccountUpdate,
+  useAdminTransactionUpdate,
+  useFinancialUpdate,
+  useKycUpdate,
+} from "@/hooks/useFinancialUpdate";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { adminApi } from "@/services/admin.api";
 import { accountsApi } from "@/services/accounts.api";
@@ -33,7 +38,10 @@ export function AdminAccountsPage() {
   });
 
   const account = useApiData<AdminAccountView | null>(
-    () => (targetId ? adminApi.account(targetId).then((data) => data.account) : Promise.resolve(null)),
+    () =>
+      targetId
+        ? adminApi.account(targetId).then((data) => data.account)
+        : Promise.resolve(null),
     [targetId],
   );
   const preview = useApiData(
@@ -46,6 +54,8 @@ export function AdminAccountsPage() {
 
   useFinancialUpdate(account.reload, preview.reload);
   useKycUpdate(account.reload, preview.reload);
+  useAdminAccountUpdate(account.reload, preview.reload);
+  useAdminTransactionUpdate(account.reload, preview.reload);
 
   async function runAction() {
     if (!targetId || !action) return;
@@ -74,8 +84,8 @@ export function AdminAccountsPage() {
         <div>
           <h1 className="page-title">Account inspection</h1>
           <p className="page-sub">
-            Look up any account by id or account number, inspect its configuration
-            and run administrative actions.
+            Look up any account by id or account number, inspect its
+            configuration and run administrative actions.
           </p>
         </div>
       </div>

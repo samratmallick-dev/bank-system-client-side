@@ -15,7 +15,7 @@ export function TransactionDetailPage() {
     [id],
   );
 
-  useFinancialUpdate(() => void console.log("Financial update received"));
+  useFinancialUpdate(transaction.reload, ledger.reload);
 
   if (transaction.error)
     return (

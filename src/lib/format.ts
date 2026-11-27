@@ -38,7 +38,6 @@ export function formatDate(value: string | Date | null | undefined): string {
   return dateOnly.format(parsed);
 }
 
-/** Compact, unambiguous timestamp used by the active-sessions table (e.g. 26 Nov 2026, 22:58). */
 export function formatSessionDateTime(
   value: string | Date | null | undefined,
 ): string {
@@ -53,7 +52,6 @@ export function formatSessionDateTime(
   return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute}`;
 }
 
-/** Turn a raw user-agent string into a short, human-readable device label. */
 export function parseUserAgent(ua: string): string {
   if (!ua || !ua.trim()) return "Unknown device";
 
@@ -76,7 +74,6 @@ export function parseUserAgent(ua: string): string {
   return browser || os || "Unknown device";
 }
 
-/** Display loopback addresses with a readable label; leave other IPs untouched. */
 export function formatIp(ip: string): string {
   const value = (ip ?? "").trim();
   if (!value) return "—";

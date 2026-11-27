@@ -23,7 +23,11 @@ export const submitKycSchema = z.object({
 });
 export type SubmitKycValues = z.infer<typeof submitKycSchema>;
 
-const DOCUMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;
+const DOCUMENT_MIME_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+] as const;
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 
 export const documentUploadSchema = z.object({
@@ -31,9 +35,15 @@ export const documentUploadSchema = z.object({
   documentType: z.enum(KYC_DOCUMENT_TYPES),
   documentFile: z
     .instanceof(File, { message: "Choose a document to upload." })
-    .refine((file) => DOCUMENT_MIME_TYPES.includes(file.type as (typeof DOCUMENT_MIME_TYPES)[number]), {
-      message: "Only PDF, JPEG and PNG documents are accepted.",
-    })
+    .refine(
+      (file) =>
+        DOCUMENT_MIME_TYPES.includes(
+          file.type as (typeof DOCUMENT_MIME_TYPES)[number],
+        ),
+      {
+        message: "Only PDF, JPEG and PNG documents are accepted.",
+      },
+    )
     .refine((file) => file.size > 0 && file.size <= MAX_DOCUMENT_BYTES, {
       message: "Document must be between 1 byte and 5 MB.",
     }),

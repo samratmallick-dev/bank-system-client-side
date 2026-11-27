@@ -30,7 +30,6 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Feedback[]>([]);
   const { pathname } = useLocation();
 
-  // A message about the previous screen must not sit on top of the next one.
   useEffect(() => {
     setItems([]);
   }, [pathname]);

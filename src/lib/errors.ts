@@ -5,7 +5,6 @@ export class ApiClientError extends Error {
   readonly code: string;
   readonly fieldErrors: ApiErrorDetail[];
   readonly requestId?: string;
-  /** Parsed from the Retry-After response header when the API supplies one. */
   readonly retryAfterSeconds?: number;
 
   constructor(options: {

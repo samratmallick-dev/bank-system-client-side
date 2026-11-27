@@ -4,9 +4,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+
 import { refreshAccessToken } from "@/api/client";
 import { authApi } from "@/services/auth.api";
 import { adminApi } from "@/services/admin.api";
@@ -45,38 +47,88 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const ROLE_CACHE_KEY = "bank-role-cache";
 const ROLE_CACHE_TTL = 5 * 60 * 1000;
 
-async function detectRole(): Promise<UserRole> {
-  // A short-lived UI hint only. Every request is still authorized by the backend.
-  try {
-    const cached = JSON.parse(sessionStorage.getItem(ROLE_CACHE_KEY) ?? "null") as
-      | { role: UserRole; at: number }
-      | null;
-    if (cached && Date.now() - cached.at < ROLE_CACHE_TTL) return cached.role;
-  } catch {
-    /* ignore unavailable or malformed cache */
-  }
-  let role: UserRole;
-  try {
-    await adminApi.reconcile();
-    role = "ADMIN";
-  } catch (error) {
-    if (error instanceof ApiClientError && error.isForbidden) role = "CUSTOMER";
-    else throw error;
-  }
-  try {
-    sessionStorage.setItem(ROLE_CACHE_KEY, JSON.stringify({ role, at: Date.now() }));
-  } catch {
-    /* no-op */
-  }
-  return role;
+interface CachedRole {
+  role: UserRole;
+  at: number;
 }
 
 function clearRoleCache(): void {
   try {
     sessionStorage.removeItem(ROLE_CACHE_KEY);
   } catch {
-    /* no-op */
+    return;
   }
+}
+
+async function detectRole(): Promise<UserRole> {
+  try {
+    const cached = JSON.parse(
+      sessionStorage.getItem(ROLE_CACHE_KEY) ?? "null",
+    ) as CachedRole | null;
+
+    if (
+      cached &&
+      (cached.role === "ADMIN" || cached.role === "CUSTOMER") &&
+      Date.now() >= cached.at &&
+      Date.now() - cached.at < ROLE_CACHE_TTL
+    ) {
+      return cached.role;
+    }
+  } catch (error) {
+    void error;
+  }
+
+  let role: UserRole;
+
+  try {
+    await adminApi.reconcile();
+    role = "ADMIN";
+  } catch (error) {
+    if (error instanceof ApiClientError && error.isForbidden) {
+      role = "CUSTOMER";
+    } else {
+      throw error;
+    }
+  }
+
+  try {
+    sessionStorage.setItem(
+      ROLE_CACHE_KEY,
+      JSON.stringify({ role, at: Date.now() } satisfies CachedRole),
+    );
+  } catch (error) {
+    void error;
+  }
+
+  return role;
+}
+
+const TERMINAL_AUTH_CODES = new Set([
+  "MISSING_REFRESH_TOKEN",
+  "INVALID_REFRESH_TOKEN",
+  "REFRESH_TOKEN_INVALID",
+  "REFRESH_TOKEN_EXPIRED",
+  "REFRESH_TOKEN_REVOKED",
+  "SESSION_EXPIRED",
+  "SESSION_REVOKED",
+  "TOKEN_REUSE_DETECTED",
+  "REFRESH_TOKEN_REUSE",
+  "INVALID_TOKEN",
+  "UNAUTHENTICATED",
+]);
+
+const NON_TERMINAL_AUTH_CODES = new Set([
+  "REFRESH_RACE",
+  "REFRESH_RETRY_EXHAUSTED",
+  "INVALID_REFRESH_RESPONSE",
+  "NETWORK_ERROR",
+  "TIMEOUT",
+]);
+
+function isTerminalAuthError(error: unknown): boolean {
+  if (!(error instanceof ApiClientError)) return false;
+  if (NON_TERMINAL_AUTH_CODES.has(error.code)) return false;
+  return TERMINAL_AUTH_CODES.has(error.code) || error.status === 401;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -84,58 +136,96 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserResponse | null>(null);
   const [role, setRole] = useState<UserRole | null>(null);
 
-  const hydrate = useCallback(async () => {
-    const me = await authApi.me();
-    setUser(me.user);
-    try {
-      setRole(await detectRole());
-    } catch {
-      setRole(null);
-    }
-    setStatus("authenticated");
-  }, []);
+  const mountedRef = useRef(false);
+  const authEpoch = useRef(0);
+
+  const hydrate = useCallback(
+    async (epoch: number = authEpoch.current) => {
+      const me = await authApi.me();
+
+      if (!mountedRef.current || epoch !== authEpoch.current) return;
+
+      setUser(me.user);
+
+      let detectedRole: UserRole | null;
+
+      try {
+        detectedRole = await detectRole();
+      } catch {
+        detectedRole = null;
+      }
+
+      if (!mountedRef.current || epoch !== authEpoch.current) return;
+
+      setRole(detectedRole);
+      setStatus("authenticated");
+    },
+    [],
+  );
 
   useEffect(() => {
-    let active = true;
-
-    async function restore() {
-      if (!tokenStore.hadSession()) {
-        setStatus("anonymous");
-        return;
-      }
-      try {
-        await refreshAccessToken();
-        if (!active) return;
-        await hydrate();
-      } catch {
-        tokenStore.clear();
-        if (active) setStatus("anonymous");
-      }
-    }
-
-    void restore();
+    mountedRef.current = true;
+    const epoch = ++authEpoch.current;
 
     const onSessionEnded = () => {
+      authEpoch.current += 1;
       clearRoleCache();
       setUser(null);
       setRole(null);
       setStatus("anonymous");
     };
+
     window.addEventListener(AUTH_EVENTS.sessionEnded, onSessionEnded);
+
+    async function restore(): Promise<void> {
+      if (!tokenStore.hadSession()) {
+        if (mountedRef.current && epoch === authEpoch.current) {
+          setStatus("anonymous");
+        }
+        return;
+      }
+
+      try {
+        await refreshAccessToken();
+
+        if (!mountedRef.current || epoch !== authEpoch.current) return;
+
+        await hydrate(epoch);
+      } catch (error) {
+        if (!mountedRef.current || epoch !== authEpoch.current) return;
+
+        if (isTerminalAuthError(error)) {
+          tokenStore.clear();
+          clearRoleCache();
+          setUser(null);
+          setRole(null);
+          setStatus("anonymous");
+          return;
+        }
+
+        setStatus("loading");
+        console.error("Session restoration temporarily failed:", error);
+      }
+    }
+
+    void restore();
+
     return () => {
-      active = false;
+      mountedRef.current = false;
+      authEpoch.current += 1;
       window.removeEventListener(AUTH_EVENTS.sessionEnded, onSessionEnded);
     };
   }, [hydrate]);
 
   const applyAuth = useCallback(
     async (session: AuthResponse) => {
+      const epoch = ++authEpoch.current;
       clearRoleCache();
       tokenStore.set(session.accessToken);
       setUser(session.user);
       setRole(null);
       setStatus("authenticated");
-      await hydrate();
+      await hydrate(epoch);
     },
     [hydrate],
   );
@@ -165,11 +255,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    authEpoch.current += 1;
+
     try {
       await authApi.logout();
-    } catch {
-      /* local logout still completes if the session already expired */
+    } catch (error) {
+      void error;
     }
+
     clearRoleCache();
     tokenStore.clear();
     setUser(null);
@@ -179,6 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutAll = useCallback(async () => {
     const revoked = await authApi.logoutAll();
+    authEpoch.current += 1;
     clearRoleCache();
     tokenStore.clear();
     setUser(null);
@@ -190,6 +284,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
       await authApi.changePassword({ currentPassword, newPassword });
+      authEpoch.current += 1;
       clearRoleCache();
       tokenStore.clear();
       setUser(null);
@@ -200,8 +295,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const refreshIdentity = useCallback(async () => {
-    if (status !== "authenticated") return;
-    await hydrate();
+    const epoch = authEpoch.current;
+
+    try {
+      if (status !== "authenticated") {
+        await refreshAccessToken();
+        if (!mountedRef.current || epoch !== authEpoch.current) return;
+      }
+
+      await hydrate(epoch);
+    } catch (error) {
+      if (!mountedRef.current || epoch !== authEpoch.current) return;
+
+      if (isTerminalAuthError(error)) {
+        authEpoch.current += 1;
+        tokenStore.clear();
+        clearRoleCache();
+        setUser(null);
+        setRole(null);
+        setStatus("anonymous");
+      }
+
+      throw error;
+    }
   }, [hydrate, status]);
 
   const value = useMemo<AuthContextValue>(
@@ -229,7 +345,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {

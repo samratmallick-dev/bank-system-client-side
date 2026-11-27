@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useApiData } from "@/hooks/useApiData";
+import { useAdminWebhookUpdate } from "@/hooks/useFinancialUpdate";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { adminApi } from "@/services/admin.api";
 import { toClientError } from "@/lib/errors";
@@ -12,6 +13,7 @@ export function AdminWebhooksPage() {
     () => adminApi.deadLetters().then((data) => data.events),
     [],
   );
+  useAdminWebhookUpdate(events.reload);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 

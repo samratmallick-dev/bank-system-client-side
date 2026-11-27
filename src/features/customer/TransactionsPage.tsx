@@ -148,7 +148,9 @@ export function TransactionsPage() {
                 type="date"
                 value={from}
                 aria-invalid={invalidDateRange || undefined}
-                aria-describedby={invalidDateRange ? "date-range-error" : undefined}
+                aria-describedby={
+                  invalidDateRange ? "date-range-error" : undefined
+                }
                 onChange={(event) => setFilter("from", event.target.value)}
               />
             </div>
@@ -159,7 +161,9 @@ export function TransactionsPage() {
                 type="date"
                 value={to}
                 aria-invalid={invalidDateRange || undefined}
-                aria-describedby={invalidDateRange ? "date-range-error" : undefined}
+                aria-describedby={
+                  invalidDateRange ? "date-range-error" : undefined
+                }
                 onChange={(event) => setFilter("to", event.target.value)}
               />
             </div>
@@ -254,7 +258,9 @@ export function TransactionsPage() {
                         {transaction.fromAccount.slice(-6)} →{" "}
                         {transaction.toAccount.slice(-6)}
                       </td>
-                      <td data-label="Date">{formatDateTime(transaction.createdAt)}</td>
+                      <td data-label="Date">
+                        {formatDateTime(transaction.createdAt)}
+                      </td>
                       <td data-label="Status">
                         <TransactionStatus status={transaction.status} />
                       </td>

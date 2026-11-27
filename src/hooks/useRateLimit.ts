@@ -6,7 +6,6 @@ interface RateLimitState {
   hasRetryAfter: boolean;
 }
 
-/** Tracks a 429 without ever clearing the user's entered values. */
 export function useRateLimit() {
   const [state, setState] = useState<RateLimitState | null>(null);
   const [active, setActive] = useState(false);
@@ -39,7 +38,10 @@ export function useRateLimit() {
         interval.current = window.setInterval(() => {
           setRemaining((current) => Math.max(0, current - 1));
         }, 1000);
-        timeout.current = window.setTimeout(() => setActive(false), seconds * 1000);
+        timeout.current = window.setTimeout(
+          () => setActive(false),
+          seconds * 1000,
+        );
       }
       return true;
     },

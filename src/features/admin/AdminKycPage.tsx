@@ -6,7 +6,7 @@ import { Field } from "@/components/ui/Field";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { KycStatus } from "@/components/ui/StatusBadge";
 import { useApiData } from "@/hooks/useApiData";
-import { useKycUpdate } from "@/hooks/useFinancialUpdate";
+import { useAdminKycUpdate } from "@/hooks/useFinancialUpdate";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { kycApi } from "@/services/kyc.api";
 import { toClientError } from "@/lib/errors";
@@ -28,7 +28,7 @@ export function AdminKycPage() {
     () => kycApi.pending().then((data) => data.applications),
     [],
   );
-  useKycUpdate(queue.reload);
+  useAdminKycUpdate(queue.reload);
   const [selectedId, setSelectedId] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [action, setAction] = useState<Decision | null>(null);
@@ -36,8 +36,7 @@ export function AdminKycPage() {
   const [documentBusy, setDocumentBusy] = useState("");
   const [documentError, setDocumentError] = useState<string | null>(null);
   const detailRef = useRef<HTMLElement>(null);
-  const selected =
-    queue.data?.find((item) => item.id === selectedId) ?? null;
+  const selected = queue.data?.find((item) => item.id === selectedId) ?? null;
 
   const form = useForm<RejectKycValues>({
     resolver: zodResolver(rejectKycSchema),
@@ -164,7 +163,9 @@ export function AdminKycPage() {
                       <tr
                         key={application.id}
                         data-clickable="true"
-                        data-selected={selectedId === application.id ? "true" : undefined}
+                        data-selected={
+                          selectedId === application.id ? "true" : undefined
+                        }
                       >
                         <td className="mono-id" data-label="PAN">
                           {application.panMasked}

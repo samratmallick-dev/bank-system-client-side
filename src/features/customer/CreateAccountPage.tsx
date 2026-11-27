@@ -178,7 +178,9 @@ export function CreateAccountPage() {
                 fullName: values.nominee.fullName ?? "",
                 relationship: values.nominee.relationship ?? "",
                 dateOfBirth: values.nominee.dateOfBirth ?? "",
-                ...(values.nominee.phone ? { phone: values.nominee.phone } : {}),
+                ...(values.nominee.phone
+                  ? { phone: values.nominee.phone }
+                  : {}),
               },
             }
           : {}),
@@ -273,7 +275,11 @@ export function CreateAccountPage() {
               />
               <div className="field">
                 <label htmlFor="bank-select">
-                  Bank<span className="req" aria-hidden="true"> *</span>
+                  Bank
+                  <span className="req" aria-hidden="true">
+                    {" "}
+                    *
+                  </span>
                 </label>
                 <select
                   id="bank-select"
@@ -303,7 +309,9 @@ export function CreateAccountPage() {
                     value: branch.id,
                     label: `${branch.name}, ${branch.address.city} (${branch.ifscCode})`,
                   }))}
-                  placeholder={!bankId ? "Select a bank first" : "Select a branch"}
+                  placeholder={
+                    !bankId ? "Select a bank first" : "Select a branch"
+                  }
                   required
                   disabled={!bankId}
                 />

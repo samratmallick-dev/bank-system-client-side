@@ -9,11 +9,7 @@ import { useFeedback } from "@/contexts/FeedbackContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { AUTH_EVENTS, tokenStore } from "@/lib/tokenStore";
 import { toClientError } from "@/lib/errors";
-import {
-  formatIp,
-  formatSessionDateTime,
-  parseUserAgent,
-} from "@/lib/format";
+import { formatIp, formatSessionDateTime, parseUserAgent } from "@/lib/format";
 import type { SessionView } from "@/types/auth";
 
 export function SessionsPage() {
@@ -167,7 +163,9 @@ export function SessionsPage() {
       <ConfirmDialog
         open={!!target}
         title={
-          target?.isCurrent ? "Sign out of this device?" : "Revoke this session?"
+          target?.isCurrent
+            ? "Sign out of this device?"
+            : "Revoke this session?"
         }
         description={
           target?.isCurrent

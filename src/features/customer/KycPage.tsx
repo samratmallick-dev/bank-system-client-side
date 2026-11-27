@@ -230,109 +230,115 @@ export function KycPage() {
                 KYC details apply to an account, so create one first.
               </p>
               <div className="form-actions">
-                <Link to="/app/accounts/new" className="btn btn-secondary btn-sm">
+                <Link
+                  to="/app/accounts/new"
+                  className="btn btn-secondary btn-sm"
+                >
                   Open an account
                 </Link>
               </div>
             </div>
           ) : null}
-          <fieldset disabled={noAccounts} style={{ border: 0, padding: 0, margin: 0 }}>
+          <fieldset
+            disabled={noAccounts}
+            style={{ border: 0, padding: 0, margin: 0 }}
+          >
             <FormProvider {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
                 <div className="form-grid">
-                {noAccounts ? null : (
-                  <div className="field span-2">
-                    <label htmlFor="kyc-account">
-                      Account <span className="req">*</span>
-                    </label>
-                    <select
-                      id="kyc-account"
-                      value={form.watch("accountId")}
-                      onChange={(event) =>
-                        form.setValue("accountId", event.target.value, {
-                          shouldValidate: true,
-                        })
-                      }
-                      aria-invalid={
-                        form.formState.errors.accountId ? true : undefined
-                      }
-                    >
-                      <option value="">Select an account</option>
-                      {accounts.data?.map((account) => (
-                        <option key={account.id} value={account.id}>
-                          {titleCaseEnum(account.accountType)},{" "}
-                          {account.accountNumber}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="field-help">
-                      {form.formState.errors.accountId?.message ??
-                        "KYC applies to one account."}
-                    </span>
-                  </div>
-                )}
-                <Field<SubmitKycValues>
-                  name="panNumber"
-                  label="PAN"
-                  required
-                  placeholder="ABCDE1234F"
-                  uppercase
-                  help="Format: 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F)."
-                />
-                <Field<SubmitKycValues>
-                  name="dateOfBirth"
-                  label="Date of birth"
-                  type="date"
-                  required
-                />
-                <Field<SubmitKycValues>
-                  name="address.addressLine1"
-                  label="Address line 1"
-                  className="span-2"
-                  required
-                />
-                <Field<SubmitKycValues>
-                  name="address.addressLine2"
-                  label="Address line 2"
-                  className="span-2"
-                />
-                <Field<SubmitKycValues>
-                  name="address.city"
-                  label="City"
-                  required
-                />
-                <Field<SubmitKycValues>
-                  name="address.state"
-                  label="State"
-                  required
-                />
-                <Field<SubmitKycValues>
-                  name="address.postalCode"
-                  label="Postal code"
-                  required
-                />
-                <Field<SubmitKycValues>
-                  name="address.email"
-                  label="Email for this application"
-                  type="email"
-                  required
-                />
-              </div>
-              <div className="form-actions">
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={form.formState.isSubmitting}
-                >
-                  {form.formState.isSubmitting ? (
-                    <span className="spinner" aria-hidden="true" />
-                  ) : null}
-                  {application
-                    ? "Resubmit for verification"
-                    : "Submit for verification"}
-                </button>
-              </div>
-            </form>
+                  {noAccounts ? null : (
+                    <div className="field span-2">
+                      <label htmlFor="kyc-account">
+                        Account <span className="req">*</span>
+                      </label>
+                      <select
+                        id="kyc-account"
+                        value={form.watch("accountId")}
+                        onChange={(event) =>
+                          form.setValue("accountId", event.target.value, {
+                            shouldValidate: true,
+                          })
+                        }
+                        aria-invalid={
+                          form.formState.errors.accountId ? true : undefined
+                        }
+                      >
+                        <option value="">Select an account</option>
+                        {accounts.data?.map((account) => (
+                          <option key={account.id} value={account.id}>
+                            {titleCaseEnum(account.accountType)},{" "}
+                            {account.accountNumber}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="field-help">
+                        {form.formState.errors.accountId?.message ??
+                          "KYC applies to one account."}
+                      </span>
+                    </div>
+                  )}
+                  <Field<SubmitKycValues>
+                    name="panNumber"
+                    label="PAN"
+                    required
+                    placeholder="ABCDE1234F"
+                    uppercase
+                    help="Format: 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F)."
+                  />
+                  <Field<SubmitKycValues>
+                    name="dateOfBirth"
+                    label="Date of birth"
+                    type="date"
+                    required
+                  />
+                  <Field<SubmitKycValues>
+                    name="address.addressLine1"
+                    label="Address line 1"
+                    className="span-2"
+                    required
+                  />
+                  <Field<SubmitKycValues>
+                    name="address.addressLine2"
+                    label="Address line 2"
+                    className="span-2"
+                  />
+                  <Field<SubmitKycValues>
+                    name="address.city"
+                    label="City"
+                    required
+                  />
+                  <Field<SubmitKycValues>
+                    name="address.state"
+                    label="State"
+                    required
+                  />
+                  <Field<SubmitKycValues>
+                    name="address.postalCode"
+                    label="Postal code"
+                    required
+                  />
+                  <Field<SubmitKycValues>
+                    name="address.email"
+                    label="Email for this application"
+                    type="email"
+                    required
+                  />
+                </div>
+                <div className="form-actions">
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={form.formState.isSubmitting}
+                  >
+                    {form.formState.isSubmitting ? (
+                      <span className="spinner" aria-hidden="true" />
+                    ) : null}
+                    {application
+                      ? "Resubmit for verification"
+                      : "Submit for verification"}
+                  </button>
+                </div>
+              </form>
             </FormProvider>
           </fieldset>
         </section>
@@ -396,7 +402,8 @@ export function KycPage() {
                   onSubmit={uploadForm.handleSubmit(onUpload, (errors) => {
                     const firstError = Object.values(errors)[0];
                     setUploadError(
-                      firstError?.message ?? "Check the document and try again.",
+                      firstError?.message ??
+                        "Check the document and try again.",
                     );
                   })}
                   noValidate

@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 import { useApiData } from "@/hooks/useApiData";
+import { useAdminDataUpdate } from "@/hooks/useFinancialUpdate";
 import { adminApi } from "@/services/admin.api";
 import { toClientError } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
@@ -19,6 +20,7 @@ export function AdminAuditPage() {
         .then((data) => data.auditLogs),
     [key],
   );
+  useAdminDataUpdate(logs.reload);
 
   function setFilter(name: string, value: string) {
     const next = new URLSearchParams(params);

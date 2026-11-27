@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toClientError, type ApiClientError } from "@/lib/errors";
 
 interface AsyncState<T> {
@@ -16,23 +16,40 @@ export function useApiData<T>(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiClientError | null>(null);
 
-  const load = useCallback(fetcher, deps);
+  const fetcherRef = useRef(fetcher);
+  const requestId = useRef(0);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  }, [fetcher]);
 
   const reload = useCallback(async () => {
+    const id = ++requestId.current;
     setLoading(true);
     setError(null);
     try {
-      setData(await load());
+      const result = await fetcherRef.current();
+      if (!mounted.current || id !== requestId.current) return;
+      setData(result);
     } catch (cause) {
+      if (!mounted.current || id !== requestId.current) return;
       setError(toClientError(cause));
     } finally {
-      setLoading(false);
+      if (mounted.current && id === requestId.current) {
+        setLoading(false);
+      }
     }
-  }, [load]);
+  }, []);
 
   useEffect(() => {
+    mounted.current = true;
     void reload();
-  }, [reload]);
+    return () => {
+      mounted.current = false;
+      requestId.current += 1;
+    };
+  }, [...deps, reload]);
 
   return { data, loading, error, reload };
 }

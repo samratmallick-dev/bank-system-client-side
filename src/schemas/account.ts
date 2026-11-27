@@ -23,11 +23,6 @@ export const accountHolderSchema = z.object({
   address: addressSchema,
 });
 
-/**
- * Nominee is optional. All fields are rendered, and React Hook Form creates a
- * partial object as soon as one is touched, so the group is validated only
- * when at least one field is filled. An empty group is omitted on submit.
- */
 export const nomineeSchema = z
   .object({
     fullName: z.string().trim().optional().or(z.literal("")),
@@ -37,7 +32,10 @@ export const nomineeSchema = z
   })
   .superRefine((values, ctx) => {
     const filled = Boolean(
-      values.fullName || values.relationship || values.dateOfBirth || values.phone,
+      values.fullName ||
+      values.relationship ||
+      values.dateOfBirth ||
+      values.phone,
     );
     if (!filled) return;
 

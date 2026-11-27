@@ -48,11 +48,15 @@ const operationSchema = z
           message: "A reason of at least 3 characters is required.",
         });
       }
-    } else if (!isObjectIdString(values.accountId) && !/^\d{9,18}$/.test(values.accountId)) {
+    } else if (
+      !isObjectIdString(values.accountId) &&
+      !/^\d{9,18}$/.test(values.accountId)
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["accountId"],
-        message: "Enter a 24-character account id or a 9-18 digit account number.",
+        message:
+          "Enter a 24-character account id or a 9-18 digit account number.",
       });
     }
   });
@@ -231,7 +235,9 @@ export function AdminDepositsPage() {
             <Field<OperationValues>
               name="accountId"
               label={
-                isReversal ? "Transaction id to reverse" : "Account id or number"
+                isReversal
+                  ? "Transaction id to reverse"
+                  : "Account id or number"
               }
               required
               help={
@@ -301,17 +307,24 @@ export function AdminDepositsPage() {
             <dl className="definition-grid">
               <div>
                 <dt>Operation</dt>
-                <dd>{submittedValues.current?.operation.replaceAll("_", " ")}</dd>
+                <dd>
+                  {submittedValues.current?.operation.replaceAll("_", " ")}
+                </dd>
               </div>
               <div>
                 <dt>Account or transaction</dt>
-                <dd className="mono-id">{submittedValues.current?.accountId}</dd>
+                <dd className="mono-id">
+                  {submittedValues.current?.accountId}
+                </dd>
               </div>
               {!isReversal ? (
                 <div>
                   <dt>Amount</dt>
                   <dd>
-                    {formatMoney(rupeesToPaise(submittedValues.current?.amount ?? "0") ?? 0)}
+                    {formatMoney(
+                      rupeesToPaise(submittedValues.current?.amount ?? "0") ??
+                        0,
+                    )}
                   </dd>
                 </div>
               ) : null}

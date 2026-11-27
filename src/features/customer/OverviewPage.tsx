@@ -224,10 +224,7 @@ export function OverviewPage() {
                 : "Submit your PAN and address details to activate your accounts."}
             </p>
             {list.length === 0 ? (
-              <Link
-                to="/app/accounts/new"
-                className="btn btn-secondary btn-sm"
-              >
+              <Link to="/app/accounts/new" className="btn btn-secondary btn-sm">
                 <FileCheck2 size={16} aria-hidden="true" />
                 Open account
               </Link>

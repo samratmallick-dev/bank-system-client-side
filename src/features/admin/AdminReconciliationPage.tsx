@@ -1,4 +1,8 @@
 import { Link } from "react-router-dom";
+import {
+  useAdminReconciliationUpdate,
+  useAdminTransactionUpdate,
+} from "@/hooks/useFinancialUpdate";
 import { useApiData } from "@/hooks/useApiData";
 import { adminApi } from "@/services/admin.api";
 import { ErrorState } from "@/components/ui/StateViews";
@@ -9,6 +13,8 @@ export function AdminReconciliationPage() {
     () => adminApi.reconcile().then((data) => data.reconciliation),
     [],
   );
+  useAdminReconciliationUpdate(reconciliation.reload);
+  useAdminTransactionUpdate(reconciliation.reload);
 
   return (
     <>

@@ -52,7 +52,8 @@ export function NotificationsPage() {
               : "No new messages."}
           </p>
           <p className="small muted">
-            Live updates: {connected
+            Live updates:{" "}
+            {connected
               ? "On — new notifications arrive automatically."
               : "Off — use Refresh to check for new messages."}
           </p>
@@ -108,7 +109,10 @@ export function NotificationsPage() {
           <ul className="link-list">
             {notifications.map((item) => (
               <li key={item.id}>
-                <div className="stack" style={{ paddingBlock: "var(--space-sm)" }}>
+                <div
+                  className="stack"
+                  style={{ paddingBlock: "var(--space-sm)" }}
+                >
                   <div className="row-between">
                     <strong>{item.title}</strong>
                     {item.readAt ? (

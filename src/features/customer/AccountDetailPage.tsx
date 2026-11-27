@@ -21,7 +21,12 @@ export function AccountDetailPage() {
     () => accountsApi.closurePreview(id).then((data) => data.preview),
     [id],
   );
-  useFinancialUpdate(account.reload, balance.reload, ledger.reload, preview.reload);
+  useFinancialUpdate(
+    account.reload,
+    balance.reload,
+    ledger.reload,
+    preview.reload,
+  );
 
   if (account.error)
     return <ErrorState error={account.error} onRetry={account.reload} />;
