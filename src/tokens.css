@@ -77,6 +77,28 @@
   --rule-hair: 1px;
   --display-weight: 700;
 }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-error: oklch(68% 0.16 25);
+  --color-success: oklch(70% 0.13 155);
+  --color-warning: oklch(75% 0.12 75);
+  --color-info: oklch(72% 0.11 250);
+  --color-paper: oklch(18% 0.014 60);
+  --color-paper-2: oklch(22% 0.016 58);
+  --color-paper-3: oklch(28% 0.018 56);
+  --color-ink: oklch(93% 0.012 90);
+  --color-ink-2: oklch(84% 0.014 88);
+  --color-muted: oklch(70% 0.016 85);
+  --color-placeholder: oklch(64% 0.014 85);
+  --color-rule: oklch(46% 0.016 75);
+  --color-rule-2: oklch(60% 0.018 75);
+  --color-accent: oklch(72% 0.12 45);
+  --color-accent-ink: oklch(18% 0.014 60);
+  --color-accent-on-dark: oklch(78% 0.1 45);
+  --color-focus: oklch(74% 0.14 45);
+}
+
 @media (max-width: 60rem) {
   :root {
     --gutter: 24px;

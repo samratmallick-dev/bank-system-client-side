@@ -1,4 +1,5 @@
 import { Link, Outlet } from "react-router-dom";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export function PublicLayout() {
   return (
@@ -8,6 +9,7 @@ export function PublicLayout() {
           Bank<span>System</span>
         </Link>
         <nav aria-label="Account access" className="public-actions">
+          <ThemeToggle />
           <Link to="/login" className="btn btn-quiet btn-sm">
             Sign in
           </Link>

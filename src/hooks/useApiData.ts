@@ -42,14 +42,17 @@ export function useApiData<T>(
     }
   }, []);
 
+  const depsKey = JSON.stringify(deps);
+
   useEffect(() => {
     mounted.current = true;
-    void reload();
+    const frame = requestAnimationFrame(() => void reload());
     return () => {
+      cancelAnimationFrame(frame);
       mounted.current = false;
       requestId.current += 1;
     };
-  }, [...deps, reload]);
+  }, [depsKey, reload]);
 
   return { data, loading, error, reload };
 }

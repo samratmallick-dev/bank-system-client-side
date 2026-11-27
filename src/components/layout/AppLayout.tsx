@@ -25,6 +25,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/SocketContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 type NavItem = { to: string; label: string; icon: typeof Wallet };
 
@@ -180,6 +181,7 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
               ) : null}
             </span>
             <div className="topbar-actions">
+              <ThemeToggle />
               <span
                 className="topbar-user"
                 aria-label={`Signed in as ${user?.name ?? "user"}`}

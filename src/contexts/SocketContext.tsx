@@ -24,7 +24,7 @@ import {
   KYC_UPDATE_EVENT,
 } from "@/hooks/useFinancialUpdate";
 import { notificationsApi } from "@/services/notifications.api";
-import { tokenStore } from "@/lib/tokenStore";
+import { AUTH_EVENTS, tokenStore } from "@/lib/tokenStore";
 import type { NotificationView } from "@/types/notification";
 
 const SOCKET_URL =
@@ -276,7 +276,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       if (disposed) return;
       setConnected(false);
       if (reason === "io server disconnect") {
-        console.warn("Socket disconnected by server.");
+        window.dispatchEvent(new Event(AUTH_EVENTS.sessionEnded));
       }
     };
 

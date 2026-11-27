@@ -76,8 +76,8 @@ body {
   margin-left: var(--space-sm);
   padding: 2px 8px;
   border-radius: 4px;
-  background: #fff7e6;
-  color: #9a6700;
+  background: color-mix(in oklab, var(--color-warning) 14%, var(--color-paper));
+  color: var(--color-warning);
   font-size: 0.75rem;
 }
 
