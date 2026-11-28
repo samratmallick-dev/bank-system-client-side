@@ -54,20 +54,6 @@ body {
   height: 100%;
 }
 
-.wordmark {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.25rem;
-  letter-spacing: -0.02em;
-  color: var(--color-ink);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.wordmark span {
-  color: var(--color-accent);
-}
-
 .topbar-context {
   font-size: 0.8125rem;
   color: var(--color-muted);
@@ -339,6 +325,75 @@ body {
 .panel-ink .section-note {
   color: var(--color-paper);
   opacity: 0.75;
+}
+
+/* Profile summary ------------------------------------------------------- */
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
+}
+
+.profile-avatar {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-rule-2);
+  background: var(--color-paper-3);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-2xl);
+}
+
+.profile-identity {
+  min-width: 0;
+}
+
+.profile-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-xl);
+}
+
+.profile-email {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.profile-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-top: var(--space-xs);
+}
+
+.link-list .profile-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-ink);
+}
+
+.link-list .profile-label svg {
+  color: var(--color-accent);
+  flex: none;
+}
+
+@media (max-width: 40rem) {
+  .profile-hero {
+    gap: var(--space-md);
+  }
+  .profile-avatar {
+    width: 56px;
+    height: 56px;
+    font-size: var(--text-lg);
+  }
 }
 
 .split {
@@ -1098,14 +1153,6 @@ dialog.confirm p {
   min-width: 0;
 }
 
-.auth-brand .wordmark {
-  color: var(--color-paper);
-}
-
-.auth-brand .wordmark span {
-  color: var(--color-accent-on-dark);
-}
-
 .auth-statement {
   font-family: var(--font-display);
   font-size: clamp(1.8rem, 3.2vw, 2.75rem);
@@ -1176,10 +1223,6 @@ dialog.confirm p {
   justify-content: space-between;
   gap: var(--space-md);
   flex-wrap: wrap;
-}
-
-.public-head .wordmark {
-  font-size: 1.35rem;
 }
 
 .public-actions {
@@ -1262,6 +1305,12 @@ dialog.confirm p {
   .topbar-brand,
   .topbar-main {
     padding: 0;
+  }
+
+  /* In the compact flex header the long status sentence steals the space the
+     logo needs; live updates remain visible through toasts. */
+  .topbar-context .live-indicator {
+    display: none;
   }
 
   .topbar-main {
@@ -1377,6 +1426,13 @@ dialog.confirm p {
     width: 100%;
   }
 
+  /* Once the table is display:block, table-caption shrink-wraps to a few
+     pixels wide and its text stacks vertically. Make it a normal block. */
+  .data-table[data-cards="true"] caption {
+    display: block;
+    width: 100%;
+  }
+
   .data-table[data-cards="true"] tr {
     border-block: 1px solid var(--color-rule-2);
     padding-block: var(--space-sm);
@@ -1455,10 +1511,6 @@ dialog.confirm p {
     margin-top: 0;
   }
 
-  .auth-brand .wordmark {
-    font-size: 1rem;
-  }
-
   .auth-panel {
     padding-block: var(--space-lg);
   }
@@ -1534,6 +1586,12 @@ dialog.confirm p {
 
 /* Touch targets and long-value wrapping on phones and tablets. */
 @media (max-width: 48rem) {
+  /* The full status sentence crowds the compact header; live updates are
+     still surfaced through toasts. */
+  .topbar-user {
+    display: none;
+  }
+
   .reveal-toggle,
   .feedback-close,
   .rail-link,

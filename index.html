@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="BankSystem customer and administration portals for accounts, transfers, KYC and ledger review." />
+    <link rel="icon" id="app-favicon" type="image/png" href="/assets/arthivora-icon-light-v2.png" />
+    <meta name="theme-color" id="app-theme-color" content="#f4f1ea" />
     <script>
       (function () {
         try {
@@ -17,10 +19,18 @@
                 : "light";
           document.documentElement.dataset.theme = theme;
           document.documentElement.style.colorScheme = theme;
+          var icon = document.getElementById("app-favicon");
+          if (icon)
+            icon.href =
+              theme === "dark"
+                ? "/assets/arthivora-icon-dark-v2.png"
+                : "/assets/arthivora-icon-light-v2.png";
+          var meta = document.getElementById("app-theme-color");
+          if (meta) meta.content = theme === "dark" ? "#282420" : "#f4f1ea";
         } catch (error) {}
       })();
     </script>
-    <title>BankSystem Accounts and Ledger</title>
+    <title>ARTHIVORA - BankSystem Accounts and Ledger</title>
   </head>
   <body>
     <div id="root"></div>

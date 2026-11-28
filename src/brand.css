@@ -1,0 +1,86 @@
+/* Arthivora branding ------------------------------------------------------ */
+/* Light/dark pairs are both present in the DOM; only one is displayed. The
+   choice follows the root `data-theme`, which is set before first paint. */
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  text-decoration: none;
+  line-height: 0;
+}
+
+.brand-logo {
+  --brand-logo-h: 36px;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  line-height: 0;
+}
+
+.brand-logo[data-size="sm"] { --brand-logo-h: 48px; }
+.brand-logo[data-size="md"] { --brand-logo-h: 58px; }
+.brand-logo[data-size="lg"] { --brand-logo-h: 66px; }
+.brand-logo[data-size="hero"] { --brand-logo-h: clamp(50px, 7vw, 80px); }
+
+.brand-logo__full,
+.brand-logo__icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Standalone marks are compact, independent of the full lockup's height. */
+.brand-logo__icon,
+.brand-logo[data-variant="icon"] {
+  --brand-logo-h: 40px;
+}
+
+.brand-logo__img {
+  display: block;
+  height: var(--brand-logo-h);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.brand-logo__img--dark {
+  display: none;
+}
+
+/* Standard surfaces: dark assets on a dark theme. */
+:root[data-theme="dark"] .brand-logo:not([data-inverse]) .brand-logo__img--light {
+  display: none;
+}
+:root[data-theme="dark"] .brand-logo:not([data-inverse]) .brand-logo__img--dark {
+  display: block;
+}
+
+/* Inverse surfaces (auth hero): the panel always contrasts with the page. */
+:root[data-theme="light"] .brand-logo[data-inverse] .brand-logo__img--light {
+  display: none;
+}
+:root[data-theme="light"] .brand-logo[data-inverse] .brand-logo__img--dark {
+  display: block;
+}
+
+/* Compact display: show only the mark on narrow screens. */
+.brand-logo--responsive .brand-logo__icon {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .brand-logo--responsive .brand-logo__full {
+    display: none;
+  }
+  .brand-logo--responsive .brand-logo__icon {
+    display: inline-flex;
+  }
+}
+
+/* Tablet range: keep the wordmark, but scale it down so it never collides
+   with the header context and actions. */
+@media (min-width: 40rem) and (max-width: 48rem) {
+  .topbar .brand-logo--responsive {
+    --brand-logo-h: 44px;
+  }
+}

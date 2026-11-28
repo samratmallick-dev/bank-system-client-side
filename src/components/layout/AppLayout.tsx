@@ -24,6 +24,7 @@ import {
   RefreshCw,
   ScrollText,
   ShieldCheck,
+  UserRound,
   Users,
   Wallet,
   X,
@@ -32,6 +33,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/SocketContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 type NavItem = { to: string; label: string; icon: typeof Wallet };
 
@@ -57,6 +59,7 @@ const customerNav: Array<{ title: string; items: NavItem[] }> = [
   {
     title: "Your access",
     items: [
+      { to: "/app/profile", label: "My profile", icon: UserRound },
       { to: "/app/sessions", label: "Active sessions", icon: ShieldCheck },
       { to: "/app/security", label: "Change password", icon: ClipboardCheck },
     ],
@@ -145,12 +148,10 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [menuOpen, closeMenu]);
 
-  // Navigation (including browser back/forward) closes the drawer.
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
-  // The drawer overlays the page: lock background scrolling while it is open.
   useEffect(() => {
     if (!menuOpen) return;
     const previous = document.body.style.overflow;
@@ -175,22 +176,12 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="topbar-brand">
-            <button
-              type="button"
-              ref={menuRef}
-              className="btn btn-quiet btn-sm menu-toggle"
-              aria-expanded={menuOpen}
-              aria-controls="app-rail"
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-              Menu
-            </button>
             <Link
               to={area === "customer" ? "/app" : "/admin"}
-              className="wordmark"
+              className="brand-link"
+              aria-label="Arthivora home"
             >
-              Bank<span>System</span>
+              <BrandLogo variant="standard" size="hero" responsive />
             </Link>
           </div>
           <div className="topbar-main">
@@ -203,13 +194,13 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
               ) : null}
             </span>
             <div className="topbar-actions">
-              <ThemeToggle />
               <span
                 className="topbar-user"
                 aria-label={`Signed in as ${user?.name ?? "user"}`}
               >
                 {user?.name}
               </span>
+              <ThemeToggle />
               <button
                 type="button"
                 className="btn btn-quiet btn-sm"
@@ -217,6 +208,16 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
               >
                 <LogOut size={16} aria-hidden="true" />
                 <span className="topbar-label">Sign out</span>
+              </button>
+              <button
+                type="button"
+                ref={menuRef}
+                className="btn btn-quiet btn-sm menu-toggle"
+                aria-expanded={menuOpen}
+                aria-controls="app-rail"
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
               </button>
             </div>
           </div>

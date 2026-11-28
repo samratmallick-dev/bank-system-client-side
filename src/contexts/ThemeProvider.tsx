@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { ThemeContext, type Theme } from "@/contexts/theme-context";
+import { BRAND_ASSETS, THEME_COLORS } from "@/lib/brand";
 
 const STORAGE_KEY = "bank-theme";
 
@@ -35,6 +36,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
+
+    const icon = document.getElementById("app-favicon");
+    if (icon instanceof HTMLLinkElement) {
+      icon.href = BRAND_ASSETS.icon[theme];
+    }
+    const meta = document.getElementById("app-theme-color");
+    if (meta instanceof HTMLMetaElement) {
+      meta.content = THEME_COLORS[theme];
+    }
   }, [theme]);
 
   useEffect(() => {

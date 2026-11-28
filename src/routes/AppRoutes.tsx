@@ -17,6 +17,7 @@ import { TransactionDetailPage } from "@/features/customer/TransactionDetailPage
 import { KycPage } from "@/features/customer/KycPage";
 import { NotificationsPage } from "@/features/customer/NotificationsPage";
 import { SessionsPage } from "@/features/customer/SessionsPage";
+import { ProfilePage } from "@/features/customer/ProfilePage";
 import { ChangePasswordPage } from "@/features/customer/ChangePasswordPage";
 import { BanksPage } from "@/features/customer/BanksPage";
 import { AdminOverviewPage } from "@/features/admin/AdminOverviewPage";
@@ -80,6 +81,7 @@ export function AppRoutes() {
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="banks" element={<BanksPage />} />
           <Route path="sessions" element={<SessionsPage />} />
+          <Route path="profile" element={<ProfilePage />} />
           <Route path="security" element={<ChangePasswordPage />} />
         </Route>
       </Route>

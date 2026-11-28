@@ -1,12 +1,13 @@
 import { Link, Outlet } from "react-router-dom";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export function PublicLayout() {
   return (
     <div className="public-page">
       <header className="public-head">
-        <Link to="/" className="wordmark">
-          Bank<span>System</span>
+        <Link to="/" className="brand-link" aria-label="Arthivora home">
+          <BrandLogo variant="standard" size="md" responsive />
         </Link>
         <nav aria-label="Account access" className="public-actions">
           <ThemeToggle />

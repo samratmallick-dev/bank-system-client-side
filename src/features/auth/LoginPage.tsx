@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Field } from "@/components/ui/Field";
 import { RateLimitAlert } from "@/components/ui/RateLimitAlert";
 import { useRateLimit } from "@/hooks/useRateLimit";
@@ -54,8 +55,8 @@ export function LoginPage() {
   return (
     <div className="auth-shell">
       <section className="auth-brand">
-        <Link to="/" className="wordmark">
-          Bank<span>System</span>
+        <Link to="/" className="brand-link" aria-label="Arthivora home">
+          <BrandLogo variant="standard" size="hero" inverse />
         </Link>
         <p className="auth-statement">Balances in rupees. Ledger entries in paise.</p>
         <p className="auth-brand-note">
