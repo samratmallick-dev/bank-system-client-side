@@ -6,6 +6,7 @@ import { accountsApi } from "@/services/accounts.api";
 import { AsyncRegion } from "@/components/ui/StateViews";
 import { AccountStatus } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/StateViews";
+import { RevealValue } from "@/components/ui/RevealValue";
 import { formatDate, titleCaseEnum } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 
@@ -78,7 +79,12 @@ export function AccountsPage() {
                     >
                       {titleCaseEnum(account.accountType)}
                     </Link>
-                    <span className="row-sub">{account.accountNumber}</span>
+                    <span className="row-sub">
+                      <RevealValue
+                        revealKey="account-number"
+                        value={account.accountNumber}
+                      />
+                    </span>
                     {account.isPrimary ? (
                       <span className="row-sub">Primary account</span>
                     ) : null}
@@ -92,7 +98,10 @@ export function AccountsPage() {
                   </td>
                   <td data-label="Opened">{formatDate(account.openedAt)}</td>
                   <td className="num" data-label="Available balance">
-                    {formatMoney(account.balance.availableBalanceMinor)}
+                    <RevealValue
+                      revealKey="balance"
+                      value={formatMoney(account.balance.availableBalanceMinor)}
+                    />
                   </td>
                 </tr>
               ))}

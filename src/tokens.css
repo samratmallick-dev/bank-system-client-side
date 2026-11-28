@@ -55,8 +55,9 @@
   --dur-micro: 120ms;
   --dur-short: 220ms;
   --dur-long: 420ms;
-  --container: 1440px;
-  --gutter: 64px;
+  /* Content is capped and centred so very wide screens never stretch text. */
+  --container: 1200px;
+  --gutter: clamp(16px, 4vw, 64px);
   --shell-rail: 248px;
   --shell-gutter: 40px;
   --header-h: 64px;

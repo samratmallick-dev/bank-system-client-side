@@ -1,0 +1,656 @@
+[
+  {
+    "page": "login",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/login-375x812.png"
+  },
+  {
+    "page": "register",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/register-375x812.png"
+  },
+  {
+    "page": "overview",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/overview-375x812.png"
+  },
+  {
+    "page": "accounts",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/accounts-375x812.png"
+  },
+  {
+    "page": "open-account",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/open-account-375x812.png"
+  },
+  {
+    "page": "banks",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/banks-375x812.png"
+  },
+  {
+    "page": "transfer",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transfer-375x812.png"
+  },
+  {
+    "page": "withdraw",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/withdraw-375x812.png"
+  },
+  {
+    "page": "transactions",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transactions-375x812.png"
+  },
+  {
+    "page": "sessions",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/sessions-375x812.png"
+  },
+  {
+    "page": "notifications",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/notifications-375x812.png"
+  },
+  {
+    "page": "kyc",
+    "viewport": "375x812",
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/kyc-375x812.png"
+  },
+  {
+    "page": "login",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/login-768x1024.png"
+  },
+  {
+    "page": "register",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/register-768x1024.png"
+  },
+  {
+    "page": "overview",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/overview-768x1024.png"
+  },
+  {
+    "page": "accounts",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/accounts-768x1024.png"
+  },
+  {
+    "page": "open-account",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/open-account-768x1024.png"
+  },
+  {
+    "page": "banks",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/banks-768x1024.png"
+  },
+  {
+    "page": "transfer",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transfer-768x1024.png"
+  },
+  {
+    "page": "withdraw",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/withdraw-768x1024.png"
+  },
+  {
+    "page": "transactions",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transactions-768x1024.png"
+  },
+  {
+    "page": "sessions",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/sessions-768x1024.png"
+  },
+  {
+    "page": "notifications",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/notifications-768x1024.png"
+  },
+  {
+    "page": "kyc",
+    "viewport": "768x1024",
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/kyc-768x1024.png"
+  },
+  {
+    "page": "login",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/login-1024x768.png"
+  },
+  {
+    "page": "register",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/register-1024x768.png"
+  },
+  {
+    "page": "overview",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/overview-1024x768.png"
+  },
+  {
+    "page": "accounts",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/accounts-1024x768.png"
+  },
+  {
+    "page": "open-account",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/open-account-1024x768.png"
+  },
+  {
+    "page": "banks",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/banks-1024x768.png"
+  },
+  {
+    "page": "transfer",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transfer-1024x768.png"
+  },
+  {
+    "page": "withdraw",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/withdraw-1024x768.png"
+  },
+  {
+    "page": "transactions",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transactions-1024x768.png"
+  },
+  {
+    "page": "sessions",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [
+      "table.data-table",
+      "thead.",
+      "tr.",
+      "th.",
+      "tbody."
+    ],
+    "file": "shots/qa/sessions-1024x768.png"
+  },
+  {
+    "page": "notifications",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/notifications-1024x768.png"
+  },
+  {
+    "page": "kyc",
+    "viewport": "1024x768",
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/kyc-1024x768.png"
+  },
+  {
+    "page": "login",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/login-1280x800.png"
+  },
+  {
+    "page": "register",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/register-1280x800.png"
+  },
+  {
+    "page": "overview",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/overview-1280x800.png"
+  },
+  {
+    "page": "accounts",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/accounts-1280x800.png"
+  },
+  {
+    "page": "open-account",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/open-account-1280x800.png"
+  },
+  {
+    "page": "banks",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/banks-1280x800.png"
+  },
+  {
+    "page": "transfer",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transfer-1280x800.png"
+  },
+  {
+    "page": "withdraw",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/withdraw-1280x800.png"
+  },
+  {
+    "page": "transactions",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transactions-1280x800.png"
+  },
+  {
+    "page": "sessions",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/sessions-1280x800.png"
+  },
+  {
+    "page": "notifications",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/notifications-1280x800.png"
+  },
+  {
+    "page": "kyc",
+    "viewport": "1280x800",
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/kyc-1280x800.png"
+  },
+  {
+    "page": "login",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/login-1440x900.png"
+  },
+  {
+    "page": "register",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/register-1440x900.png"
+  },
+  {
+    "page": "overview",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/overview-1440x900.png"
+  },
+  {
+    "page": "accounts",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/accounts-1440x900.png"
+  },
+  {
+    "page": "open-account",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/open-account-1440x900.png"
+  },
+  {
+    "page": "banks",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/banks-1440x900.png"
+  },
+  {
+    "page": "transfer",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transfer-1440x900.png"
+  },
+  {
+    "page": "withdraw",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/withdraw-1440x900.png"
+  },
+  {
+    "page": "transactions",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transactions-1440x900.png"
+  },
+  {
+    "page": "sessions",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/sessions-1440x900.png"
+  },
+  {
+    "page": "notifications",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/notifications-1440x900.png"
+  },
+  {
+    "page": "kyc",
+    "viewport": "1440x900",
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/kyc-1440x900.png"
+  },
+  {
+    "page": "login",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/login-1920x1080.png"
+  },
+  {
+    "page": "register",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/register-1920x1080.png"
+  },
+  {
+    "page": "overview",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/overview-1920x1080.png"
+  },
+  {
+    "page": "accounts",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/accounts-1920x1080.png"
+  },
+  {
+    "page": "open-account",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/open-account-1920x1080.png"
+  },
+  {
+    "page": "banks",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/banks-1920x1080.png"
+  },
+  {
+    "page": "transfer",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transfer-1920x1080.png"
+  },
+  {
+    "page": "withdraw",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/withdraw-1920x1080.png"
+  },
+  {
+    "page": "transactions",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/transactions-1920x1080.png"
+  },
+  {
+    "page": "sessions",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/sessions-1920x1080.png"
+  },
+  {
+    "page": "notifications",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/notifications-1920x1080.png"
+  },
+  {
+    "page": "kyc",
+    "viewport": "1920x1080",
+    "scrollWidth": 1920,
+    "innerWidth": 1920,
+    "overflow": false,
+    "overflowing": [],
+    "file": "shots/qa/kyc-1920x1080.png"
+  }
+]

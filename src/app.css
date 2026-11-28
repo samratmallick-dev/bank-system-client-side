@@ -18,7 +18,9 @@ body {
 .topbar {
   border-bottom: 3px double var(--color-rule-2);
   background: var(--color-paper);
-  position: relative;
+  /* Stay visible while the ledger scrolls; the rail sticks just below it. */
+  position: sticky;
+  top: 0;
   z-index: var(--z-sticky-nav);
 }
 
@@ -114,8 +116,11 @@ body {
   border-right: 1px solid var(--color-rule);
   padding: var(--space-lg) var(--space-md) var(--space-xl);
   position: sticky;
-  top: var(--header-h);
-  height: calc(100dvh - var(--header-h));
+  /* +3px for the double bottom border, so the rail never tucks under it. */
+  top: calc(var(--header-h) + 3px + env(safe-area-inset-top, 0px));
+  height: calc(
+    100dvh - var(--header-h) - 3px - env(safe-area-inset-top, 0px)
+  );
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -249,39 +254,51 @@ body {
   color: var(--color-muted);
 }
 
+/* A stat band is always a predictable 2x2 grid on small and tablet screens.
+   No auto-fit: it used to drop a lone card onto a third row at 768px. */
 .stat-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   border-block: 1px solid var(--color-rule-2);
 }
 
 .stat {
-  padding: var(--space-lg) var(--space-md) var(--space-lg) 0;
+  padding: clamp(var(--space-sm), 2.2vw, var(--space-lg));
   min-width: 0;
   display: grid;
-  grid-template-rows: var(--stat-line) auto auto;
   align-content: start;
+  gap: var(--space-2xs);
+  border-top: 1px solid var(--color-rule);
+  border-left: 1px solid var(--color-rule);
 }
 
-.stat + .stat {
-  padding-left: var(--space-lg);
-  border-left: 1px solid var(--color-rule);
+.stat:nth-child(odd) {
+  border-left: 0;
+}
+
+.stat:nth-child(-n + 2) {
+  border-top: 0;
+}
+
+/* A three-stat band (e.g. KYC) gets a full-width third cell instead of an
+   orphan with an empty neighbour. */
+.stat:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .stat-value {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: var(--text-2xl);
-  /* Fixed value box: every label in the strip starts on the same baseline. */
-  line-height: var(--stat-line);
-  height: var(--stat-line);
+  font-size: clamp(1rem, 0.9rem + 0.7vw, var(--text-2xl));
+  line-height: 1.25;
+  min-width: 0;
   font-variant-numeric: lining-nums tabular-nums;
   font-feature-settings: "lnum" 1, "tnum" 1;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .stat-value.sm {
-  font-size: var(--text-xl);
+  font-size: clamp(1rem, 0.92rem + 0.5vw, var(--text-xl));
 }
 
 .stat .badge {
@@ -340,7 +357,11 @@ body {
 
 .table-wrap {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 table.data-table {
@@ -522,6 +543,41 @@ table.data-table {
   font-size: 0.8125rem;
 }
 
+/* Sensitive values (account number / balance) with a hide/unhide toggle. */
+.reveal-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-width: 0;
+}
+
+.reveal-value-text {
+  font-variant-numeric: tabular-nums;
+}
+
+.reveal-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--color-muted);
+  cursor: pointer;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.reveal-toggle:hover,
+.reveal-toggle:focus-visible {
+  color: var(--color-ink);
+}
+
+.reveal-toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .spinner {
   width: 14px;
   height: 14px;
@@ -545,11 +601,19 @@ table.data-table {
   column-gap: var(--space-md);
 }
 
+/* Mobile-first: two compact filter columns so the results stay above the
+   fold. Wider screens get the original three-column layout. */
 .filter-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   row-gap: var(--space-md);
   column-gap: var(--space-md);
+}
+
+@media (min-width: 48rem) {
+  .filter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .form-grid .span-2 {
@@ -576,15 +640,24 @@ table.data-table {
 .field select,
 .field textarea {
   width: 100%;
+  min-width: 0;
   min-height: var(--space-xl);
   border: 1px solid var(--color-rule-2);
   border-radius: 0;
   background: var(--color-paper);
   color: var(--color-ink);
   padding: var(--space-xs) var(--space-sm);
-  font-size: 0.9rem;
+  /* 16px stops iOS from zooming the page when a field receives focus. */
+  font-size: 1rem;
   outline: 2px solid transparent;
   outline-offset: -3px;
+}
+
+.field input[type="date"],
+.field input[type="datetime-local"],
+.field select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field textarea {
@@ -948,8 +1021,10 @@ dialog.confirm {
   border-radius: 0;
   background: var(--color-paper);
   color: var(--color-ink);
-  padding: var(--space-xl);
+  padding: clamp(var(--space-md), 4vw, var(--space-xl));
   max-width: min(92vw, 520px);
+  max-height: min(90dvh, 100%);
+  overflow-y: auto;
   width: 100%;
 }
 
@@ -1197,7 +1272,7 @@ dialog.confirm p {
   .rail {
     display: none;
     position: fixed;
-    top: var(--header-h);
+    top: calc(var(--header-h) + 3px + env(safe-area-inset-top, 0px));
     left: 0;
     bottom: 0;
     width: min(320px, 88vw);
@@ -1215,7 +1290,7 @@ dialog.confirm p {
 
   .rail-backdrop {
     position: fixed;
-    inset: var(--header-h) 0 0;
+    inset: calc(var(--header-h) + 3px + env(safe-area-inset-top, 0px)) 0 0;
     z-index: calc(var(--z-dropdown) - 1);
     background: color-mix(in oklab, var(--color-ink) 45%, transparent);
     border: 0;
@@ -1289,27 +1364,6 @@ dialog.confirm p {
     grid-column: auto;
   }
 
-  .stat-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .stat {
-    padding: var(--space-sm) var(--space-sm) var(--space-md) 0;
-    border-top: 1px solid var(--color-rule);
-  }
-
-  .stat:nth-child(-n + 2) {
-    border-top: 0;
-  }
-
-  .stat:nth-child(odd) {
-    border-left: 0;
-  }
-
-  .stat + .stat {
-    padding-left: var(--space-sm);
-  }
-
   /* Tables become stacked cards: each cell carries its own heading. */
   .data-table[data-cards="true"] thead {
     display: none;
@@ -1340,10 +1394,6 @@ dialog.confirm p {
     font-size: 0.75rem;
     font-weight: 500;
     margin-right: var(--space-xs);
-  }
-
-  .filter-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .field input,
@@ -1422,4 +1472,128 @@ dialog.confirm p {
     right: var(--space-md);
     bottom: var(--space-md);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Responsive hardening                                                */
+/* ------------------------------------------------------------------ */
+
+/* Four across from laptop width up. auto-fit keeps a three-stat band to
+   three equal cells instead of leaving a dead fourth column. */
+@media (min-width: 64rem) {
+  .stat-row {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+
+  .stat {
+    border-top: 0;
+  }
+
+  .stat:nth-child(odd) {
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .stat:first-child {
+    border-left: 0;
+  }
+}
+
+/* Small phones: equal-width primary actions instead of two mismatched
+   buttons that wrap onto separate lines. */
+@media (max-width: 30rem) {
+  .page-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: var(--space-xs);
+  }
+
+  .page-actions .btn {
+    width: 100%;
+    min-width: 0;
+    padding-inline: var(--space-xs);
+  }
+
+  .panel {
+    padding: var(--space-md);
+  }
+
+  /* Reclaim a few pixels so 16px date inputs and selects show their values. */
+  .field input,
+  .field select {
+    padding-inline: var(--space-xs);
+  }
+
+  .field select {
+    padding-right: 24px;
+    background-position:
+      calc(100% - 12px) 17px,
+      calc(100% - 8px) 17px;
+  }
+}
+
+/* Touch targets and long-value wrapping on phones and tablets. */
+@media (max-width: 48rem) {
+  .reveal-toggle,
+  .feedback-close,
+  .rail-link,
+  .menu-toggle {
+    min-width: var(--tap-target);
+    min-height: var(--tap-target);
+  }
+
+  .rail-link {
+    padding-block: var(--space-xs);
+    white-space: normal;
+  }
+
+  .data-table td,
+  .data-table th {
+    overflow-wrap: anywhere;
+  }
+
+  .data-table[data-cards="true"] td.num,
+  .data-table[data-cards="true"] th.num {
+    white-space: normal;
+  }
+
+  .badge,
+  .nowrap {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .review-amount {
+    font-size: clamp(1.5rem, 5vw, var(--text-3xl));
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The mobile drawer is a viewport-height scroller, not a page scroller. */
+@media (max-width: 60rem) {
+  .rail {
+    height: 100%;
+    max-height: 100dvh;
+    overflow-y: auto;
+    padding-bottom: calc(var(--space-xl) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Safe-area insets are zero on ordinary displays. */
+.topbar {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.main {
+  padding-bottom: calc(var(--space-3xl) + env(safe-area-inset-bottom, 0px));
+}
+
+.feedback-stack {
+  right: calc(var(--space-lg) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+}
+
+.public-page {
+  padding-left: calc(var(--gutter) + env(safe-area-inset-left, 0px));
+  padding-right: calc(var(--gutter) + env(safe-area-inset-right, 0px));
 }

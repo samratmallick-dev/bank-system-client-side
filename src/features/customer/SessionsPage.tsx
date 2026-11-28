@@ -7,6 +7,7 @@ import { LoadingRows } from "@/components/ui/StateViews";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { broadcastLogout } from "@/api/client";
 import { AUTH_EVENTS, tokenStore } from "@/lib/tokenStore";
 import { toClientError } from "@/lib/errors";
 import { formatIp, formatSessionDateTime, parseUserAgent } from "@/lib/format";
@@ -47,6 +48,7 @@ export function SessionsPage() {
       if (target.isCurrent) {
         tokenStore.clear();
         window.dispatchEvent(new Event(AUTH_EVENTS.sessionEnded));
+        broadcastLogout();
         navigate("/login", { replace: true });
         return;
       }

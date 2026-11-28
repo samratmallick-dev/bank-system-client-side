@@ -88,14 +88,31 @@ p:not([class]) {
 }
 
 img,
-video {
+video,
+canvas,
+iframe,
+svg {
   max-width: 100%;
   height: auto;
   display: block;
 }
 
-svg {
-  display: block;
+/* Any child that holds text, numbers or controls must be allowed to shrink
+   below its intrinsic width, otherwise it forces the page to scroll sideways. */
+.app-shell > *,
+.topbar-inner > *,
+.shell-body > *,
+.main > *,
+.split > *,
+.split-even > *,
+.row-between > *,
+.stat-row > *,
+.field,
+.field > *,
+.table-wrap,
+.panel,
+.data-table {
+  min-width: 0;
 }
 
 [hidden] {

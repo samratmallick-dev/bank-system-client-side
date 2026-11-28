@@ -9,7 +9,11 @@ import {
   type ReactNode,
 } from "react";
 
-import { refreshAccessToken } from "@/api/client";
+import {
+  broadcastLogout,
+  refreshAccessToken,
+  restoreAccessToken,
+} from "@/api/client";
 import { authApi } from "@/services/auth.api";
 import { adminApi } from "@/services/admin.api";
 import { AUTH_EVENTS, tokenStore } from "@/lib/tokenStore";
@@ -182,15 +186,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener(AUTH_EVENTS.sessionEnded, onSessionEnded);
 
     async function restore(): Promise<void> {
-      if (!tokenStore.hadSession()) {
-        if (mountedRef.current && epoch === authEpoch.current) {
-          setStatus("anonymous");
-        }
-        return;
-      }
-
       try {
-        await refreshAccessToken();
+        // Memory is empty after a reload / new tab: take the token from another
+        // open tab, or silently refresh using the httpOnly refresh cookie.
+        await restoreAccessToken();
 
         if (!mountedRef.current || epoch !== authEpoch.current) return;
 
@@ -293,6 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setRole(null);
     setStatus("anonymous");
+    broadcastLogout();
   }, []);
 
   const logoutAll = useCallback(async () => {
@@ -303,6 +303,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setRole(null);
     setStatus("anonymous");
+    broadcastLogout();
     return revoked;
   }, []);
 
@@ -315,6 +316,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setRole(null);
       setStatus("anonymous");
+      broadcastLogout();
     },
     [],
   );

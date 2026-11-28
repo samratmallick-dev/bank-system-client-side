@@ -6,6 +6,7 @@ import { accountsApi } from "@/services/accounts.api";
 import { AsyncRegion } from "@/components/ui/StateViews";
 import { AccountStatus } from "@/components/ui/StatusBadge";
 import { ErrorState } from "@/components/ui/StateViews";
+import { RevealValue } from "@/components/ui/RevealValue";
 import { formatDate, formatDateTime, titleCaseEnum } from "@/lib/format";
 import { formatMoney, formatSignedMoney } from "@/lib/money";
 
@@ -41,9 +42,17 @@ export function AccountDetailPage() {
             {item ? titleCaseEnum(item.accountType) : "Account"}
           </h1>
           <p className="page-sub">
-            {item
-              ? `${item.accountNumber} at ${item.bank.bankName}, ${item.bank.branchName}`
-              : "Loading account details"}
+            {item ? (
+              <>
+                <RevealValue
+                  revealKey="account-number"
+                  value={item.accountNumber}
+              />{" "}
+                at {item.bank.bankName}, {item.bank.branchName}
+              </>
+            ) : (
+              "Loading account details"
+            )}
           </p>
         </div>
         <div className="page-actions">
@@ -65,25 +74,40 @@ export function AccountDetailPage() {
       <div className="stat-row">
         <div className="stat">
           <div className="stat-value">
-            {balance.data
-              ? formatMoney(balance.data.balance.availableBalanceMinor)
-              : "…"}
+            {balance.data ? (
+              <RevealValue
+                revealKey="balance"
+                value={formatMoney(balance.data.balance.availableBalanceMinor)}
+              />
+            ) : (
+              "…"
+            )}
           </div>
           <div className="stat-label">Available balance</div>
         </div>
         <div className="stat">
           <div className="stat-value sm">
-            {balance.data
-              ? formatMoney(balance.data.balance.ledgerBalanceMinor)
-              : "…"}
+            {balance.data ? (
+              <RevealValue
+                revealKey="balance"
+                value={formatMoney(balance.data.balance.ledgerBalanceMinor)}
+              />
+            ) : (
+              "…"
+            )}
           </div>
           <div className="stat-label">Ledger balance</div>
         </div>
         <div className="stat">
           <div className="stat-value sm">
-            {balance.data
-              ? formatMoney(balance.data.balance.pendingDebitMinor)
-              : "…"}
+            {balance.data ? (
+              <RevealValue
+                revealKey="balance"
+                value={formatMoney(balance.data.balance.pendingDebitMinor)}
+              />
+            ) : (
+              "…"
+            )}
           </div>
           <div className="stat-label">Pending debits</div>
         </div>
@@ -150,7 +174,10 @@ export function AccountDetailPage() {
                         )}
                       </td>
                       <td className="num">
-                        {formatMoney(entry.balanceAfterMinor)}
+                        <RevealValue
+                          revealKey="balance"
+                          value={formatMoney(entry.balanceAfterMinor)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -172,7 +199,16 @@ export function AccountDetailPage() {
               </div>
               <div>
                 <dt>Account number</dt>
-                <dd>{item?.accountNumber ?? "—"}</dd>
+                <dd>
+                  {item ? (
+                    <RevealValue
+                      revealKey="account-number"
+                      value={item.accountNumber}
+                    />
+                  ) : (
+                    "—"
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>IFSC</dt>
@@ -214,23 +250,40 @@ export function AccountDetailPage() {
                 <div>
                   <dt>Gross balance</dt>
                   <dd>
-                    {preview.data ? formatMoney(preview.data.grossMinor) : "—"}
+                    {preview.data ? (
+                      <RevealValue
+                        revealKey="balance"
+                        value={formatMoney(preview.data.grossMinor)}
+                      />
+                    ) : (
+                      "—"
+                    )}
                   </dd>
                 </div>
                 <div>
                   <dt>Early closure penalty</dt>
                   <dd>
-                    {preview.data
-                      ? formatMoney(preview.data.penaltyMinor)
-                      : "—"}
+                    {preview.data ? (
+                      <RevealValue
+                        revealKey="balance"
+                        value={formatMoney(preview.data.penaltyMinor)}
+                      />
+                    ) : (
+                      "—"
+                    )}
                   </dd>
                 </div>
                 <div>
                   <dt>Net payout</dt>
                   <dd>
-                    {preview.data
-                      ? formatMoney(preview.data.netPayoutMinor)
-                      : "—"}
+                    {preview.data ? (
+                      <RevealValue
+                        revealKey="balance"
+                        value={formatMoney(preview.data.netPayoutMinor)}
+                      />
+                    ) : (
+                      "—"
+                    )}
                   </dd>
                 </div>
                 <div>

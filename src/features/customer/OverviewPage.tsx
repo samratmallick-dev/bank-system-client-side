@@ -6,6 +6,7 @@ import { accountsApi } from "@/services/accounts.api";
 import { transactionsApi } from "@/services/transactions.api";
 import { kycApi } from "@/services/kyc.api";
 import { AsyncRegion } from "@/components/ui/StateViews";
+import { RevealValue } from "@/components/ui/RevealValue";
 import {
   AccountStatus,
   KycStatus,
@@ -68,7 +69,9 @@ export function OverviewPage() {
 
       <div className="stat-row">
         <div className="stat">
-          <div className="stat-value">{formatMoney(totalMinor)}</div>
+          <div className="stat-value">
+            <RevealValue revealKey="balance" value={formatMoney(totalMinor)} />
+          </div>
           <div className="stat-label">
             Available across {list.length} account{list.length === 1 ? "" : "s"}
           </div>
@@ -79,7 +82,14 @@ export function OverviewPage() {
         </div>
         <div className="stat">
           <div className="stat-value sm">
-            {primary ? primary.accountNumber : "—"}
+            {primary ? (
+              <RevealValue
+                revealKey="account-number"
+                value={primary.accountNumber}
+              />
+            ) : (
+              "—"
+            )}
           </div>
           <div className="stat-label">
             {primary
@@ -201,11 +211,20 @@ export function OverviewPage() {
                     <span>
                       <strong>{titleCaseEnum(account.accountType)}</strong>
                       <span className="row-sub">
-                        {account.accountNumber}, {account.bank.branchName}
+                        <RevealValue
+                          revealKey="account-number"
+                          value={account.accountNumber}
+                        />
+                        , {account.bank.branchName}
                       </span>
                     </span>
                     <span className="num">
-                      {formatMoney(account.balance.availableBalanceMinor)}
+                      <RevealValue
+                        revealKey="balance"
+                        value={formatMoney(
+                          account.balance.availableBalanceMinor,
+                        )}
+                      />
                     </span>
                   </Link>
                 </li>
@@ -260,7 +279,12 @@ export function OverviewPage() {
                   <tr key={account.id}>
                     <td data-label="Account">
                       {titleCaseEnum(account.accountType)}{" "}
-                      <span className="row-sub">{account.accountNumber}</span>
+                      <span className="row-sub">
+                        <RevealValue
+                          revealKey="account-number"
+                          value={account.accountNumber}
+                        />
+                      </span>
                     </td>
                     <td data-label="Branch">
                       {account.bank.bankName}, {account.bank.branchName}
@@ -269,7 +293,12 @@ export function OverviewPage() {
                       <AccountStatus status={account.status} />
                     </td>
                     <td className="num" data-label="Available">
-                      {formatMoney(account.balance.availableBalanceMinor)}
+                      <RevealValue
+                        revealKey="balance"
+                        value={formatMoney(
+                          account.balance.availableBalanceMinor,
+                        )}
+                      />
                     </td>
                   </tr>
                 ))}

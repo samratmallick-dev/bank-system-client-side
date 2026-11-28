@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import {
   Activity,
   ArrowLeftRight,
@@ -97,6 +103,7 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
   const { unreadCount, connected } = useNotifications();
   const { success, failure } = useFeedback();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLButtonElement>(null);
   const railRef = useRef<HTMLElement>(null);
@@ -137,6 +144,21 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [menuOpen, closeMenu]);
+
+  // Navigation (including browser back/forward) closes the drawer.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  // The drawer overlays the page: lock background scrolling while it is open.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [menuOpen]);
 
   async function onLogout() {
     try {

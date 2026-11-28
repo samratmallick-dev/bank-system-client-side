@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Field } from "@/components/ui/Field";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { RevealValue } from "@/components/ui/RevealValue";
 import { useApiData } from "@/hooks/useApiData";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
@@ -110,9 +111,17 @@ export function AccountSettingsPage() {
         <div>
           <h1 className="page-title">Account settings</h1>
           <p className="page-sub">
-            {item
-              ? `${item.accountNumber} at ${item.bank.branchName}`
-              : "Loading account"}
+            {item ? (
+              <>
+                <RevealValue
+                  revealKey="account-number"
+                  value={item.accountNumber}
+                />{" "}
+                at {item.bank.branchName}
+              </>
+            ) : (
+              "Loading account"
+            )}
           </p>
         </div>
         {item?.status === "ACTIVE" && !item.isPrimary ? (

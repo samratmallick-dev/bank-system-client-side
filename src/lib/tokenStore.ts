@@ -1,7 +1,8 @@
+// The access token lives ONLY in this JavaScript variable (never in cookies,
+// localStorage, sessionStorage or IndexedDB). The refresh token is an httpOnly
+// cookie that JavaScript cannot read.
 let accessToken: string | null = null;
 const listeners = new Set<(token: string | null) => void>();
-
-const SESSION_FLAG = "bank-session-active";
 
 export const tokenStore = {
   get(): string | null {
@@ -10,30 +11,12 @@ export const tokenStore = {
 
   set(token: string): void {
     accessToken = token;
-    try {
-      sessionStorage.setItem(SESSION_FLAG, "1");
-    } catch {
-      /* storage can be disabled; session restoration simply won't be attempted */
-    }
     listeners.forEach((listener) => listener(token));
   },
 
   clear(): void {
     accessToken = null;
-    try {
-      sessionStorage.removeItem(SESSION_FLAG);
-    } catch {
-      /* no-op */
-    }
     listeners.forEach((listener) => listener(null));
-  },
-
-  hadSession(): boolean {
-    try {
-      return sessionStorage.getItem(SESSION_FLAG) === "1";
-    } catch {
-      return false;
-    }
   },
 
   subscribe(listener: (token: string | null) => void): () => void {

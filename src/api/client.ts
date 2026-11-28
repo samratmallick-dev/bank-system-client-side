@@ -12,6 +12,7 @@ import type { AuthResponse } from "@/types/auth";
 interface RequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
   _isRefreshRequest?: boolean;
+  _startedAt?: number;
   _sentAccessToken?: string | null;
   _rateRetry?: boolean;
 }
@@ -19,6 +20,8 @@ interface RequestConfig extends InternalAxiosRequestConfig {
 const BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.trim() || "http://localhost:4000/api/v1";
 
+// Access token: memory only, sent as a Bearer header. Refresh token: httpOnly
+// cookie (withCredentials) that JavaScript never sees.
 export const api: AxiosInstance = axios.create({
   baseURL: BASE_URL,
   withCredentials: true,
@@ -41,6 +44,8 @@ function emitTokenChanged(token: string): void {
 api.interceptors.request.use((config) => {
   const request = config as RequestConfig;
   const token = tokenStore.get();
+
+  request._startedAt = Date.now();
 
   if (token && !request._isRefreshRequest) {
     request.headers.set("Authorization", `Bearer ${token}`);
@@ -153,16 +158,107 @@ function delay(ms: number): Promise<void> {
   });
 }
 
-let refreshInFlight: Promise<string> | null = null;
+/* ------------------------------------------------------------------ */
+/* Cross-tab coordination                                              */
+/*                                                                     */
+/* All tabs share one cookie jar, hence one rotating refresh token.    */
+/* Refreshes must therefore run one at a time across tabs: a Web Lock  */
+/* serialises them, and a BroadcastChannel tells waiting tabs that     */
+/* somebody already refreshed so they can skip their own call.         */
+/* ------------------------------------------------------------------ */
 
-function performRefresh(): Promise<string> {
+type AuthChannelMessage =
+  | { type: "token"; token: string; at: number }
+  | { type: "token-request" }
+  | { type: "token-reply"; token: string }
+  | { type: "logout" };
+
+const REFRESH_LOCK = "bank-auth-refresh";
+
+const channel: BroadcastChannel | null =
+  typeof BroadcastChannel !== "undefined"
+    ? new BroadcastChannel("bank-auth")
+    : null;
+
+let lastRefreshAt = 0;
+
+function adoptToken(token: string): void {
+  tokenStore.set(token);
+  emitTokenChanged(token);
+}
+
+channel?.addEventListener("message", (event: MessageEvent<AuthChannelMessage>) => {
+  const message = event.data;
+
+  switch (message?.type) {
+    case "token":
+      // Another tab refreshed: take its token instead of rotating again.
+      lastRefreshAt = Math.max(lastRefreshAt, message.at);
+      adoptToken(message.token);
+      break;
+    case "token-request": {
+      const token = tokenStore.get();
+      if (token) {
+        channel?.postMessage({ type: "token-reply", token } satisfies AuthChannelMessage);
+      }
+      break;
+    }
+    case "logout":
+      tokenStore.clear();
+      emitSessionEnded();
+      break;
+    default:
+      break;
+  }
+});
+
+/** Tell every other tab that the session ended (logout, revoke, password change). */
+export function broadcastLogout(): void {
+  channel?.postMessage({ type: "logout" } satisfies AuthChannelMessage);
+}
+
+function requestTokenFromPeers(timeoutMs = 300): Promise<string | null> {
+  const bc = channel;
+  if (!bc) return Promise.resolve(null);
+
+  return new Promise((resolve) => {
+    const onMessage = (event: MessageEvent<AuthChannelMessage>): void => {
+      if (event.data?.type === "token-reply" && event.data.token) {
+        done(event.data.token);
+      }
+    };
+    const timer = window.setTimeout(() => done(null), timeoutMs);
+    function done(token: string | null): void {
+      window.clearTimeout(timer);
+      bc?.removeEventListener("message", onMessage);
+      resolve(token);
+    }
+    bc.addEventListener("message", onMessage);
+    bc.postMessage({ type: "token-request" } satisfies AuthChannelMessage);
+  });
+}
+
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  return locks ? locks.request(REFRESH_LOCK, task) : task();
+}
+
+let refreshInFlight: Promise<void> | null = null;
+
+/**
+ * Refresh the access token. Refreshes run one at a time across tabs (Web Lock).
+ * `since` is when the failing request started: if any tab completed a refresh
+ * after that moment, its token was already adopted and nothing more is needed.
+ */
+function performRefresh(since: number = Date.now()): Promise<void> {
   if (refreshInFlight) return refreshInFlight;
 
-  refreshInFlight = (async () => {
-    const maxAttempts = 3;
-    let lastRace: ApiClientError | undefined;
+  refreshInFlight = withRefreshLock(async () => {
+    if (lastRefreshAt >= since && tokenStore.get()) return;
 
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const maxAttempts = 3;
+
+    for (let attempt = 1; ; attempt++) {
       try {
         const response = await api.post<ApiEnvelope<AuthResponse>>(
           REFRESH_PATH,
@@ -179,41 +275,50 @@ function performRefresh(): Promise<string> {
           });
         }
 
-        tokenStore.set(token);
-        emitTokenChanged(token);
-        return token;
+        adoptToken(token);
+        lastRefreshAt = Date.now();
+        channel?.postMessage({
+          type: "token",
+          token,
+          at: lastRefreshAt,
+        } satisfies AuthChannelMessage);
+        return;
       } catch (refreshError) {
         const normalized = normalizeError(refreshError);
-
-        if (normalized.code === "REFRESH_RACE" && attempt < maxAttempts - 1) {
-          lastRace = normalized;
-          await delay(200 * (attempt + 1));
-          continue;
-        }
 
         if (isTerminalRefreshError(normalized)) {
           tokenStore.clear();
           emitSessionEnded();
+          broadcastLogout();
+          throw normalized;
         }
 
-        throw normalized;
+        // Timeout / network / 5xx: the request may have reached the server and
+        // rotated the token while the response was lost. Retrying is safe (the
+        // server answers a duplicate with the current cookie) and a transient
+        // failure never ends the session on the client.
+        if (attempt >= maxAttempts) throw normalized;
+        await delay(500 * attempt);
       }
     }
-
-    throw (
-      lastRace ??
-      new ApiClientError({
-        message:
-          "Refresh token rotation is temporarily unavailable. Please try again.",
-        status: 503,
-        code: "REFRESH_RETRY_EXHAUSTED",
-      })
-    );
-  })().finally(() => {
+  }).finally(() => {
     refreshInFlight = null;
   });
 
   return refreshInFlight;
+}
+
+/** Called on app start: memory is empty after a reload or a new tab. */
+export async function restoreAccessToken(): Promise<void> {
+  if (tokenStore.get()) return;
+
+  const peerToken = await requestTokenFromPeers();
+  if (peerToken) {
+    adoptToken(peerToken);
+    return;
+  }
+
+  await performRefresh();
 }
 
 api.interceptors.response.use(
@@ -238,7 +343,10 @@ api.interceptors.response.use(
 
     const currentToken = tokenStore.get();
     const tokenChangedExternally =
-      !!currentToken && !!config && currentToken !== config._sentAccessToken;
+      normalized.status === 401 &&
+      !!currentToken &&
+      !!config &&
+      currentToken !== config._sentAccessToken;
 
     const shouldRetryWithExistingToken =
       tokenChangedExternally &&
@@ -259,13 +367,11 @@ api.interceptors.response.use(
     }
 
     try {
-      const token = shouldRetryWithExistingToken
-        ? currentToken
-        : await performRefresh();
-
+      if (!shouldRetryWithExistingToken) {
+        await performRefresh(config._startedAt);
+      }
       config._retry = true;
-      config.headers.set("Authorization", `Bearer ${token}`);
-      return api.request(config);
+      return api.request(config); // request interceptor attaches the current token
     } catch (refreshError) {
       return Promise.reject(
         refreshError instanceof ApiClientError
@@ -276,7 +382,7 @@ api.interceptors.response.use(
   },
 );
 
-export function refreshAccessToken(): Promise<string> {
+export function refreshAccessToken(): Promise<void> {
   return performRefresh();
 }
 
