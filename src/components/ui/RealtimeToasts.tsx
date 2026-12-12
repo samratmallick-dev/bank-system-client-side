@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
-import { useFeedback } from "@/contexts/FeedbackContext";
-import { useNotifications } from "@/contexts/SocketContext";
+import { useFeedback } from "@/contexts/feedback-context";
+import { useNotifications } from "@/contexts/socket-context";
 import type { NotificationView } from "@/types/notification";
 
 /** Shows a toast for each live notification received over Socket.IO. */

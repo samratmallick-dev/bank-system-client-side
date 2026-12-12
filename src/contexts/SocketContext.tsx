@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -12,122 +10,22 @@ import {
 import { io, type Socket } from "socket.io-client";
 
 import { refreshAccessToken } from "@/api/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth-context";
 import {
-  ADMIN_ACCOUNT_EVENT,
-  ADMIN_DATA_EVENT,
-  ADMIN_KYC_EVENT,
-  ADMIN_RECONCILIATION_EVENT,
-  ADMIN_TRANSACTION_EVENT,
-  ADMIN_WEBHOOK_EVENT,
-  FINANCIAL_UPDATE_EVENT,
-  KYC_UPDATE_EVENT,
-} from "@/hooks/useFinancialUpdate";
+  ALL_REFRESH_EVENTS,
+  dispatchRefresh,
+  NOTIFICATION_EVENT,
+  REFRESH_RETRY_COOLDOWN_MS,
+  SERVER_EVENTS,
+  SOCKET_PATH,
+  SOCKET_URL,
+  SocketContext,
+  type ServerEvent,
+  type SocketContextValue,
+} from "@/contexts/socket-context";
 import { notificationsApi } from "@/services/notifications.api";
 import { AUTH_EVENTS, tokenStore } from "@/lib/tokenStore";
 import type { NotificationView } from "@/types/notification";
-
-const SOCKET_URL =
-  import.meta.env.VITE_SOCKET_URL?.trim() || "http://localhost:4000";
-const SOCKET_PATH =
-  import.meta.env.VITE_SOCKET_PATH?.trim() || "/socket.io";
-const REFRESH_RETRY_COOLDOWN_MS = 5000;
-
-const NOTIFICATION_EVENT = "notification";
-const TRANSACTION_COMPLETED = "transaction:completed";
-const BALANCE_UPDATE = "balance:update";
-const DEPOSIT_UPDATED = "deposit:updated";
-const WITHDRAWAL_UPDATED = "withdrawal:updated";
-const ACCOUNT_UPDATED = "account:updated";
-const ACCOUNT_ACTIVATED = "account:activated";
-const KYC_STATUS = "kyc:status";
-const ADMIN_DATA_CHANGED = "admin:data-changed";
-const ADMIN_KYC_UPDATED = "admin:kyc-updated";
-const ADMIN_TRANSACTION_UPDATED = "admin:transaction-updated";
-const ADMIN_ACCOUNT_UPDATED = "admin:account-updated";
-const ADMIN_RECONCILIATION_UPDATED = "admin:reconciliation-updated";
-const ADMIN_WEBHOOK_UPDATED = "admin:webhook-updated";
-
-const SERVER_EVENTS = [
-  NOTIFICATION_EVENT,
-  TRANSACTION_COMPLETED,
-  BALANCE_UPDATE,
-  DEPOSIT_UPDATED,
-  WITHDRAWAL_UPDATED,
-  ACCOUNT_UPDATED,
-  ACCOUNT_ACTIVATED,
-  KYC_STATUS,
-  ADMIN_DATA_CHANGED,
-  ADMIN_KYC_UPDATED,
-  ADMIN_TRANSACTION_UPDATED,
-  ADMIN_ACCOUNT_UPDATED,
-  ADMIN_RECONCILIATION_UPDATED,
-  ADMIN_WEBHOOK_UPDATED,
-] as const;
-
-type ServerEvent = (typeof SERVER_EVENTS)[number];
-
-const ADMIN_EVENT_MAP: Partial<Record<ServerEvent, string>> = {
-  [ADMIN_KYC_UPDATED]: ADMIN_KYC_EVENT,
-  [ADMIN_TRANSACTION_UPDATED]: ADMIN_TRANSACTION_EVENT,
-  [ADMIN_ACCOUNT_UPDATED]: ADMIN_ACCOUNT_EVENT,
-  [ADMIN_RECONCILIATION_UPDATED]: ADMIN_RECONCILIATION_EVENT,
-  [ADMIN_WEBHOOK_UPDATED]: ADMIN_WEBHOOK_EVENT,
-};
-
-const ALL_REFRESH_EVENTS = [
-  FINANCIAL_UPDATE_EVENT,
-  KYC_UPDATE_EVENT,
-  ADMIN_KYC_EVENT,
-  ADMIN_TRANSACTION_EVENT,
-  ADMIN_ACCOUNT_EVENT,
-  ADMIN_RECONCILIATION_EVENT,
-  ADMIN_WEBHOOK_EVENT,
-  ADMIN_DATA_EVENT,
-];
-
-const dispatchRefresh = (event: ServerEvent): void => {
-  switch (event) {
-    case TRANSACTION_COMPLETED:
-    case BALANCE_UPDATE:
-    case DEPOSIT_UPDATED:
-    case WITHDRAWAL_UPDATED:
-      window.dispatchEvent(new Event(FINANCIAL_UPDATE_EVENT));
-      return;
-    case ACCOUNT_UPDATED:
-    case ACCOUNT_ACTIVATED:
-      window.dispatchEvent(new Event(FINANCIAL_UPDATE_EVENT));
-      window.dispatchEvent(new Event(KYC_UPDATE_EVENT));
-      return;
-    case KYC_STATUS:
-      window.dispatchEvent(new Event(KYC_UPDATE_EVENT));
-      return;
-    case ADMIN_DATA_CHANGED:
-      window.dispatchEvent(new Event(ADMIN_DATA_EVENT));
-      return;
-    default: {
-      const adminEvent = ADMIN_EVENT_MAP[event];
-      if (adminEvent) {
-        window.dispatchEvent(new Event(adminEvent));
-        window.dispatchEvent(new Event(ADMIN_DATA_EVENT));
-      }
-    }
-  }
-};
-
-interface SocketContextValue {
-  connected: boolean;
-  notifications: NotificationView[];
-  loading: boolean;
-  error: string | null;
-  unreadCount: number;
-  reload: () => Promise<void>;
-  markRead: (id: string) => Promise<void>;
-  markAllRead: () => Promise<void>;
-  subscribe: (handler: (notification: NotificationView) => void) => () => void;
-}
-
-const SocketContext = createContext<SocketContextValue | null>(null);
 
 export function SocketProvider({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
@@ -179,13 +77,23 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     reloadRef.current = reload;
   }, [reload]);
 
+  // Loading notifications changes React state, so it is started from an async
+  // callback rather than synchronously in the effect body. The guard prevents
+  // a late load from applying after authentication (or unmount) has changed.
   useEffect(() => {
-    void reload();
+    let disposed = false;
+    void Promise.resolve().then(() => {
+      if (!disposed) void reload();
+    });
+    return () => {
+      disposed = true;
+    };
   }, [reload]);
 
   useEffect(() => {
     if (status !== "authenticated" || !userId) {
-      setConnected(false);
+      // `connected` starts as false and the cleanup of a previously active
+      // connection resets it, so no synchronous state update is needed here.
       seenEvents.current.clear();
       return;
     }
@@ -390,12 +298,4 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   return (
     <SocketContext.Provider value={value}>{children}</SocketContext.Provider>
   );
-}
-
-export function useNotifications(): SocketContextValue {
-  const context = useContext(SocketContext);
-  if (!context) {
-    throw new Error("useNotifications must be used inside SocketProvider");
-  }
-  return context;
 }

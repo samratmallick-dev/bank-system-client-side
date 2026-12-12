@@ -12,7 +12,7 @@ import {
   KycStatus,
   TransactionStatus,
 } from "@/components/ui/StatusBadge";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth-context";
 import { formatDateTime, titleCaseEnum } from "@/lib/format";
 import { formatMoney, formatSignedMoney } from "@/lib/money";
 import { isSubmittedKyc } from "@/types/kyc";

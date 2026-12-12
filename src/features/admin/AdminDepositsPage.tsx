@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Field, CheckboxField } from "@/components/ui/Field";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useFeedback } from "@/contexts/feedback-context";
 import { transactionsApi } from "@/services/transactions.api";
 import { adminApi } from "@/services/admin.api";
 import { newIdempotencyKey } from "@/lib/format";
@@ -68,7 +68,8 @@ export function AdminDepositsPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<MoneyMovementResult | null>(null);
   const key = useRef(newIdempotencyKey("admin"));
-  const submittedValues = useRef<OperationValues | null>(null);
+  const [submittedValues, setSubmittedValues] =
+    useState<OperationValues | null>(null);
 
   const form = useForm<OperationValues>({
     resolver: zodResolver(operationSchema),
@@ -85,17 +86,17 @@ export function AdminDepositsPage() {
     mode: "onBlur",
   });
 
-  const operation = form.watch("operation");
+  const operation = useWatch({ control: form.control, name: "operation" });
   const isReversal = operation === "REVERSAL";
   const isDebit = operation === "FEE_DEBIT";
 
   function review(values: OperationValues) {
-    submittedValues.current = values;
+    setSubmittedValues(values);
     setConfirming(true);
   }
 
   async function execute() {
-    const values = submittedValues.current;
+    const values = submittedValues;
     if (!values) return;
     setBusy(true);
     try {
@@ -308,13 +309,13 @@ export function AdminDepositsPage() {
               <div>
                 <dt>Operation</dt>
                 <dd>
-                  {submittedValues.current?.operation.replaceAll("_", " ")}
+                  {submittedValues.operation.replaceAll("_", " ")}
                 </dd>
               </div>
               <div>
                 <dt>Account or transaction</dt>
                 <dd className="mono-id">
-                  {submittedValues.current?.accountId}
+                  {submittedValues.accountId}
                 </dd>
               </div>
               {!isReversal ? (
@@ -322,7 +323,7 @@ export function AdminDepositsPage() {
                   <dt>Amount</dt>
                   <dd>
                     {formatMoney(
-                      rupeesToPaise(submittedValues.current?.amount ?? "0") ??
+                      rupeesToPaise(submittedValues.amount) ??
                         0,
                     )}
                   </dd>

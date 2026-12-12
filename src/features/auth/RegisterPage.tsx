@@ -6,8 +6,8 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Field } from "@/components/ui/Field";
 import { RateLimitAlert } from "@/components/ui/RateLimitAlert";
 import { useRateLimit } from "@/hooks/useRateLimit";
-import { useAuth } from "@/contexts/AuthContext";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useAuth } from "@/contexts/auth-context";
+import { useFeedback } from "@/contexts/feedback-context";
 import { fieldErrorsToForm, toClientError } from "@/lib/errors";
 import { registerSchema, type RegisterValues } from "@/schemas/auth";
 
@@ -89,7 +89,12 @@ export function RegisterPage() {
             </div>
           ) : null}
           <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+            <form
+              onSubmit={(event) => {
+                void form.handleSubmit(onSubmit)(event);
+              }}
+              noValidate
+            >
               <div className="form-grid">
                 <Field<RegisterValues>
                   name="name"

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { KYC_UPDATE_EVENT, useKycUpdate } from "@/hooks/useFinancialUpdate";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { LockKeyhole, Upload } from "lucide-react";
 import { Link } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Field } from "@/components/ui/Field";
 import { KycStatus } from "@/components/ui/StatusBadge";
 import { useApiData } from "@/hooks/useApiData";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useFeedback } from "@/contexts/feedback-context";
 import { accountsApi } from "@/services/accounts.api";
 import { kycApi } from "@/services/kyc.api";
 import { fieldErrorsToForm, toClientError } from "@/lib/errors";
@@ -46,16 +46,17 @@ export function KycPage() {
     () => kycApi.status().then((data) => data.kyc),
     [],
   );
+  const { reload: reloadStatus } = statusData;
   // A local status from this session's submit must not mask a live update.
   useEffect(() => {
     const clearLocalStatus = () => {
       setStatus(null);
-      void statusData.reload();
+      void reloadStatus();
     };
     window.addEventListener(KYC_UPDATE_EVENT, clearLocalStatus);
     return () => window.removeEventListener(KYC_UPDATE_EVENT, clearLocalStatus);
-  }, [statusData.reload]);
-  useKycUpdate(statusData.reload, accounts.reload);
+  }, [reloadStatus]);
+  useKycUpdate(reloadStatus, accounts.reload);
 
   const current = status ?? statusData.data;
   const application = current && isSubmittedKyc(current) ? current : null;
@@ -89,6 +90,16 @@ export function KycPage() {
   });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const accountId = useWatch({ control: form.control, name: "accountId" });
+  const documentType = useWatch({
+    control: uploadForm.control,
+    name: "documentType",
+  });
+  const documentFile = useWatch({
+    control: uploadForm.control,
+    name: "documentFile",
+  });
+
   // The application can come from the status API on reload, not just from a
   // submit in this session. Keep the upload form's applicationId in sync.
   useEffect(() => {
@@ -97,7 +108,7 @@ export function KycPage() {
         shouldValidate: true,
       });
     }
-  }, [application?.id]);
+  }, [application?.id, uploadForm]);
 
   async function onSubmit(values: SubmitKycValues) {
     if (submitting.current) return;
@@ -244,7 +255,12 @@ export function KycPage() {
             style={{ border: 0, padding: 0, margin: 0 }}
           >
             <FormProvider {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+              <form
+                onSubmit={(event) => {
+                  void form.handleSubmit(onSubmit)(event);
+                }}
+                noValidate
+              >
                 <div className="form-grid">
                   {noAccounts ? null : (
                     <div className="field span-2">
@@ -253,7 +269,7 @@ export function KycPage() {
                       </label>
                       <select
                         id="kyc-account"
-                        value={form.watch("accountId")}
+                        value={accountId}
                         onChange={(event) =>
                           form.setValue("accountId", event.target.value, {
                             shouldValidate: true,
@@ -399,13 +415,15 @@ export function KycPage() {
             {application ? (
               <FormProvider {...uploadForm}>
                 <form
-                  onSubmit={uploadForm.handleSubmit(onUpload, (errors) => {
-                    const firstError = Object.values(errors)[0];
-                    setUploadError(
-                      firstError?.message ??
-                        "Check the document and try again.",
-                    );
-                  })}
+                  onSubmit={(event) => {
+                    void uploadForm.handleSubmit(onUpload, (errors) => {
+                      const firstError = Object.values(errors)[0];
+                      setUploadError(
+                        firstError?.message ??
+                          "Check the document and try again.",
+                      );
+                    })(event);
+                  }}
                   noValidate
                 >
                   <div className="form-grid">
@@ -413,7 +431,7 @@ export function KycPage() {
                       <label htmlFor="document-type">Document type</label>
                       <select
                         id="document-type"
-                        value={uploadForm.watch("documentType")}
+                        value={documentType}
                         onChange={(event) =>
                           uploadForm.setValue(
                             "documentType",
@@ -439,7 +457,7 @@ export function KycPage() {
                         onChange={(event) => pickFile(event.target.files?.[0])}
                       />
                       <span className="field-help">
-                        {uploadForm.watch("documentFile")?.name ||
+                        {documentFile?.name ||
                           "PDF, JPEG or PNG under 5 MB."}
                       </span>
                     </div>
@@ -451,7 +469,7 @@ export function KycPage() {
                       disabled={
                         !application ||
                         uploadForm.formState.isSubmitting ||
-                        !uploadForm.watch("documentFile")
+                        !documentFile
                       }
                     >
                       {uploadForm.formState.isSubmitting ? (

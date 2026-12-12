@@ -4,7 +4,7 @@ import { useApiData } from "@/hooks/useApiData";
 import { banksApi } from "@/services/banks.api";
 import { LoadingRows } from "@/components/ui/StateViews";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useFeedback } from "@/contexts/feedback-context";
 import { titleCaseEnum } from "@/lib/format";
 import type { BankBranchView } from "@/types/bank";
 

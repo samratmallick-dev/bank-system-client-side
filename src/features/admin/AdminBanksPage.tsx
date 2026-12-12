@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Field } from "@/components/ui/Field";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useApiData } from "@/hooks/useApiData";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useFeedback } from "@/contexts/feedback-context";
 import { banksApi } from "@/services/banks.api";
 import { toClientError } from "@/lib/errors";
 import {
@@ -57,6 +57,10 @@ export function AdminBanksPage() {
         country: "India",
       },
     },
+  });
+  const branchBankId = useWatch({
+    control: branchForm.control,
+    name: "bankId",
   });
 
   async function createBank(values: CreateBankValues) {
@@ -283,7 +287,7 @@ export function AdminBanksPage() {
                     <label htmlFor="branch-bank">Bank</label>
                     <select
                       id="branch-bank"
-                      value={branchForm.watch("bankId")}
+                      value={branchBankId}
                       onChange={(event) =>
                         branchForm.setValue("bankId", event.target.value, {
                           shouldValidate: true,

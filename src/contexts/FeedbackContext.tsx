@@ -1,46 +1,41 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { CheckCircle2, CircleAlert, X } from "lucide-react";
 
-type FeedbackKind = "success" | "error";
+import {
+  FeedbackContext,
+  type FeedbackContextValue,
+  type FeedbackKind,
+} from "@/contexts/feedback-context";
+
 interface Feedback {
   id: number;
   kind: FeedbackKind;
   message: string;
+  pathname: string;
 }
 
-interface FeedbackContextValue {
-  notify: (kind: FeedbackKind, message: string) => void;
-  success: (message: string) => void;
-  failure: (message: string) => void;
-}
-
-const FeedbackContext = createContext<FeedbackContextValue | null>(null);
 let nextId = 1;
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Feedback[]>([]);
   const { pathname } = useLocation();
 
-  useEffect(() => {
-    setItems([]);
-  }, [pathname]);
+  // Messages are tied to the route they were raised on. Deriving the visible
+  // list from the current pathname clears them on navigation without an
+  // additional state update inside an effect.
+  const visibleItems = items.filter((item) => item.pathname === pathname);
 
-  const notify = useCallback((kind: FeedbackKind, message: string) => {
-    const id = nextId++;
-    setItems((current) => [...current, { id, kind, message }]);
-    window.setTimeout(() => {
-      setItems((current) => current.filter((item) => item.id !== id));
-    }, 6000);
-  }, []);
+  const notify = useCallback(
+    (kind: FeedbackKind, message: string) => {
+      const id = nextId++;
+      setItems((current) => [...current, { id, kind, message, pathname }]);
+      window.setTimeout(() => {
+        setItems((current) => current.filter((item) => item.id !== id));
+      }, 6000);
+    },
+    [pathname],
+  );
 
   const value = useMemo<FeedbackContextValue>(
     () => ({
@@ -55,7 +50,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     <FeedbackContext.Provider value={value}>
       {children}
       <div className="feedback-stack" aria-live="polite">
-        {items.map((item) => (
+        {visibleItems.map((item) => (
           <div
             key={item.id}
             className="feedback-item"
@@ -84,11 +79,4 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       </div>
     </FeedbackContext.Provider>
   );
-}
-
-export function useFeedback(): FeedbackContextValue {
-  const context = useContext(FeedbackContext);
-  if (!context)
-    throw new Error("useFeedback must be used inside FeedbackProvider");
-  return context;
 }

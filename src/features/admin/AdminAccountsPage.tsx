@@ -12,7 +12,7 @@ import {
   useFinancialUpdate,
   useKycUpdate,
 } from "@/hooks/useFinancialUpdate";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useFeedback } from "@/contexts/feedback-context";
 import { adminApi } from "@/services/admin.api";
 import { accountsApi } from "@/services/accounts.api";
 import { accountIdentifier } from "@/schemas/common";

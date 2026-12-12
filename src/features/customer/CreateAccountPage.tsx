@@ -11,7 +11,7 @@ import { CheckboxField, Field } from "@/components/ui/Field";
 import { useApiData } from "@/hooks/useApiData";
 import { banksApi } from "@/services/banks.api";
 import { accountsApi, type CreateAccountInput } from "@/services/accounts.api";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useFeedback } from "@/contexts/feedback-context";
 import { fieldErrorsToForm, toClientError } from "@/lib/errors";
 import { newIdempotencyKey } from "@/lib/format";
 import {

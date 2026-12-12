@@ -1,5 +1,5 @@
-import { useNotifications } from "@/contexts/SocketContext";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useNotifications } from "@/contexts/socket-context";
+import { useFeedback } from "@/contexts/feedback-context";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDateTime, titleCaseEnum } from "@/lib/format";
 

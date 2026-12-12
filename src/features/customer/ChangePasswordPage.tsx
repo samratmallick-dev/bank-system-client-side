@@ -3,8 +3,8 @@ import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
 import { Field } from "@/components/ui/Field";
-import { useAuth } from "@/contexts/AuthContext";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useAuth } from "@/contexts/auth-context";
+import { useFeedback } from "@/contexts/feedback-context";
 import { fieldErrorsToForm, toClientError } from "@/lib/errors";
 import {
   changePasswordSchema,
@@ -68,7 +68,9 @@ export function ChangePasswordPage() {
 
       <FormProvider {...form}>
         <form
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={(event) => {
+            void form.handleSubmit(onSubmit)(event);
+          }}
           noValidate
           style={{ maxWidth: "560px" }}
         >

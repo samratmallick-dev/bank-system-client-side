@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
 import { CheckCircle2, CircleAlert } from "lucide-react";
@@ -7,7 +7,7 @@ import { Field } from "@/components/ui/Field";
 import { useApiData } from "@/hooks/useApiData";
 import { accountsApi } from "@/services/accounts.api";
 import { transactionsApi } from "@/services/transactions.api";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useFeedback } from "@/contexts/feedback-context";
 import { fieldErrorsToForm, toClientError } from "@/lib/errors";
 import { newIdempotencyKey, titleCaseEnum } from "@/lib/format";
 import { formatMoney, rupeesToPaise } from "@/lib/money";
@@ -23,12 +23,12 @@ export function TransferPage() {
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [result, setResult] = useState<MoneyMovementResult | null>(null);
   const key = useRef(newIdempotencyKey("transfer"));
-  const submitting = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const accounts = useApiData(
     () => accountsApi.list().then((data) => data.accounts),
     [],
   );
-  const list = accounts.data ?? [];
+  const list = useMemo(() => accounts.data ?? [], [accounts.data]);
 
   const form = useForm<TransferValues>({
     resolver: zodResolver(transferSchema),
@@ -49,11 +49,18 @@ export function TransferPage() {
     }
   }, [list, form]);
 
-  const source = list.find(
-    (account) => account.id === form.watch("fromAccountId"),
-  );
+  const fromAccountId = useWatch({
+    control: form.control,
+    name: "fromAccountId",
+  });
+  const amountValue = useWatch({ control: form.control, name: "amount" }) ?? "";
+  const toAccountNumber = useWatch({
+    control: form.control,
+    name: "toAccountNumber",
+  });
+  const description = useWatch({ control: form.control, name: "description" });
 
-  const amountValue = form.watch("amount") ?? "";
+  const source = list.find((account) => account.id === fromAccountId);
   const amountMinor = rupeesToPaise(amountValue) ?? 0;
   const amountProblem =
     amountValue && !/^\d+(\.\d{1,2})?$/.test(amountValue.trim())
@@ -63,8 +70,8 @@ export function TransferPage() {
         : undefined;
 
   async function confirm(values: TransferValues) {
-    if (submitting.current) return;
-    submitting.current = true;
+    if (submitting) return;
+    setSubmitting(true);
     setStage("processing");
     setGlobalError(null);
     try {
@@ -93,7 +100,7 @@ export function TransferPage() {
       failure(error.message);
       key.current = newIdempotencyKey("transfer");
     } finally {
-      submitting.current = false;
+      setSubmitting(false);
     }
   }
 
@@ -207,16 +214,16 @@ export function TransferPage() {
               <dd>
                 {source
                   ? `${titleCaseEnum(source.accountType)}, ${source.accountNumber}`
-                  : form.watch("fromAccountId")}
+                  : fromAccountId}
               </dd>
             </div>
             <div className="review-row">
               <dt>To account number</dt>
-              <dd>{form.watch("toAccountNumber")}</dd>
+              <dd>{toAccountNumber}</dd>
             </div>
             <div className="review-row">
               <dt>Description</dt>
-              <dd>{form.watch("description") || "—"}</dd>
+              <dd>{description || "—"}</dd>
             </div>
             <div className="review-row">
               <dt>Amount</dt>
@@ -231,8 +238,10 @@ export function TransferPage() {
             <button
               type="button"
               className="btn btn-primary"
-              onClick={form.handleSubmit(confirm)}
-              disabled={submitting.current}
+              onClick={(event) => {
+                void form.handleSubmit(confirm)(event);
+              }}
+              disabled={submitting}
             >
               Confirm transfer
             </button>
@@ -267,7 +276,7 @@ export function TransferPage() {
                   </label>
                   <select
                     id="fromAccountId"
-                    value={form.watch("fromAccountId")}
+                    value={fromAccountId}
                     onChange={(event) =>
                       form.setValue("fromAccountId", event.target.value, {
                         shouldValidate: true,

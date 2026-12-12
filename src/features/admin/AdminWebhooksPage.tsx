@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useApiData } from "@/hooks/useApiData";
 import { useAdminWebhookUpdate } from "@/hooks/useFinancialUpdate";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useFeedback } from "@/contexts/feedback-context";
 import { adminApi } from "@/services/admin.api";
 import { toClientError } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";

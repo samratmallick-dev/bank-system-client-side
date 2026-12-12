@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   Wallet,
 } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth-context";
 import { useApiData } from "@/hooks/useApiData";
 import { AccountStatus } from "@/components/ui/StatusBadge";
 import { formatDate, titleCaseEnum } from "@/lib/format";

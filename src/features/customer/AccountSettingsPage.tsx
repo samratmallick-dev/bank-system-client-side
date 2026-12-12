@@ -6,8 +6,8 @@ import { Field } from "@/components/ui/Field";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { RevealValue } from "@/components/ui/RevealValue";
 import { useApiData } from "@/hooks/useApiData";
-import { useAuth } from "@/contexts/AuthContext";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useAuth } from "@/contexts/auth-context";
+import { useFeedback } from "@/contexts/feedback-context";
 import { accountsApi } from "@/services/accounts.api";
 import { fieldErrorsToForm, toClientError } from "@/lib/errors";
 import {
@@ -149,7 +149,9 @@ export function AccountSettingsPage() {
 
       <FormProvider {...form}>
         <form
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={(event) => {
+            void form.handleSubmit(onSubmit)(event);
+          }}
           noValidate
           style={{ marginTop: "24px" }}
         >

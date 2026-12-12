@@ -32,9 +32,15 @@ export function ConfirmDialog({
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  // Reset the confirmation text whenever the dialog actually closes, whether
+  // that happens through Cancel, Escape or the parent finishing an action.
   useEffect(() => {
-    if (!open) setTyped("");
-  }, [open]);
+    const dialog = ref.current;
+    if (!dialog) return;
+    const onClose = () => setTyped("");
+    dialog.addEventListener("close", onClose);
+    return () => dialog.removeEventListener("close", onClose);
+  }, []);
 
   const confirmed = !requireText || typed.trim() === requireText;
 

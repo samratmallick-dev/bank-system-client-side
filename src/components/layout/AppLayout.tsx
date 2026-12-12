@@ -29,9 +29,9 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
-import { useNotifications } from "@/contexts/SocketContext";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useAuth } from "@/contexts/auth-context";
+import { useNotifications } from "@/contexts/socket-context";
+import { useFeedback } from "@/contexts/feedback-context";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 
@@ -107,13 +107,16 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
   const { success, failure } = useFeedback();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
+  // The menu is open only for the route it was opened on. Deriving this from
+  // the pathname closes it on any navigation without an effect-driven update.
+  const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
+  const menuOpen = openMenuPath === pathname;
   const menuRef = useRef<HTMLButtonElement>(null);
   const railRef = useRef<HTMLElement>(null);
   const nav = area === "customer" ? customerNav : adminNav;
 
   const closeMenu = useCallback((restoreFocus = false) => {
-    setMenuOpen(false);
+    setOpenMenuPath(null);
     if (restoreFocus) menuRef.current?.focus();
   }, []);
 
@@ -147,10 +150,6 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [menuOpen, closeMenu]);
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -215,7 +214,11 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
                 className="btn btn-quiet btn-sm menu-toggle"
                 aria-expanded={menuOpen}
                 aria-controls="app-rail"
-                onClick={() => setMenuOpen((open) => !open)}
+                onClick={() =>
+                  setOpenMenuPath((current) =>
+                    current === pathname ? null : pathname,
+                  )
+                }
               >
                 {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
               </button>
@@ -251,7 +254,7 @@ export function AppLayout({ area }: { area: "customer" | "admin" }) {
                     to={item.to}
                     end={item.to === "/app" || item.to === "/admin"}
                     className="rail-link"
-                    onClick={() => setMenuOpen(false)}
+                    onClick={() => setOpenMenuPath(null)}
                   >
                     <item.icon size={16} aria-hidden="true" />
                     {item.label}

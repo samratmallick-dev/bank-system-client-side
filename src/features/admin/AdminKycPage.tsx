@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { KycStatus } from "@/components/ui/StatusBadge";
 import { useApiData } from "@/hooks/useApiData";
 import { useAdminKycUpdate } from "@/hooks/useFinancialUpdate";
-import { useFeedback } from "@/contexts/FeedbackContext";
+import { useFeedback } from "@/contexts/feedback-context";
 import { kycApi } from "@/services/kyc.api";
 import { toClientError } from "@/lib/errors";
 import { formatDateTime, titleCaseEnum } from "@/lib/format";

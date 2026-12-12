@@ -1,13 +1,13 @@
-import { useRef, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Field } from "@/components/ui/Field";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { useFeedback } from "@/contexts/FeedbackContext";
-import { adminApi } from "@/services/admin.api";
-import { objectId } from "@/schemas/common";
+import { Field } from "@/components/ui/Field";
+import { useFeedback } from "@/contexts/feedback-context";
 import { toClientError } from "@/lib/errors";
+import { objectId } from "@/schemas/common";
+import { adminApi } from "@/services/admin.api";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { FormProvider, useForm } from "react-hook-form";
+import { z } from "zod";
 
 const schema = z.object({ userId: objectId });
 type Values = z.infer<typeof schema>;
@@ -16,7 +16,7 @@ export function AdminUsersPage() {
   const { success, failure } = useFeedback();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const submitted = useRef<Values | null>(null);
+  const [submitted, setSubmitted] = useState<Values | null>(null);
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -24,10 +24,10 @@ export function AdminUsersPage() {
   });
 
   async function deactivate() {
-    if (!submitted.current) return;
+    if (!submitted) return;
     setBusy(true);
     try {
-      await adminApi.deactivateUser(submitted.current.userId);
+      await adminApi.deactivateUser(submitted.userId);
       success("User deactivated.");
       setConfirming(false);
       form.reset({ userId: "" });
@@ -57,7 +57,7 @@ export function AdminUsersPage() {
       <FormProvider {...form}>
         <form
           onSubmit={form.handleSubmit((values) => {
-            submitted.current = values;
+            setSubmitted(values);
             setConfirming(true);
           })}
           noValidate
